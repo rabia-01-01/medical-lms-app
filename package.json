@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:exam-conformance": "turbo run test --filter=@medprep/exam-engine",
+    "test:exam-conformance": "vitest run tests/exam-conformance --config vitest.config.ts",
     "test:security": "vitest run tests/security",
     "clean": "turbo run clean && rimraf node_modules",
     "db:start": "supabase start",

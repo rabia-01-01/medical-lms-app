@@ -1,0 +1,1246 @@
+{
+  "metadata": {
+    "title": "IMAT Admission Test Syllabus",
+    "document_title": "Programs relating to the questions of the admission tests for the master's degree courses in Medicine and Surgery (LM-41), and Dentistry and Dental Prosthetics (LM-46) in English",
+    "issuing_authority": "Ministry of University and Research",
+    "document_label": "Attachment A",
+    "source_file": "imat-syllabus-1(1).pdf",
+    "source_pages": 4,
+    "source_language": "English machine translation",
+    "translation_note": "The uploaded PDF is marked 'Machine Translated by Google'. Some translated terms may be awkward. This JSON normalizes obvious wording for readability while retaining the syllabus topics and scope.",
+    "scope_note": "This file structures the topics explicitly present in the supplied four-page PDF. It does not add topics from other IMAT syllabi or external sources.",
+    "subjects_count": 6
+  },
+  "exam_overview": {
+    "admission_programmes": [
+      {
+        "name": "Medicine and Surgery",
+        "degree_class": "LM-41"
+      },
+      {
+        "name": "Dentistry and Dental Prosthetics",
+        "degree_class": "LM-46"
+      }
+    ],
+    "language": "English",
+    "required_capabilities": [
+      "Understand and analyse written texts of different types.",
+      "Perform logical-mathematical reasoning.",
+      "Demonstrate general knowledge, especially in historical, geographical, social, institutional and disciplinary fields.",
+      "Demonstrate knowledge of mathematics, chemistry, physics and biology."
+    ],
+    "preparation_basis": "The document states that the required skills and knowledge correspond to preparation promoted by educational institutions in line with national indications for high schools and guidelines for technical and professional institutes, particularly in view of State examinations.",
+    "question_language": "All types of questions are formulated in English, including questions using symbolic language."
+  },
+  "subjects": [
+    {
+      "id": "reading_skills_general_knowledge",
+      "number": 1,
+      "name": "Reading Skills and Knowledge Acquired in Studies",
+      "short_name": "Reading Skills & General Knowledge",
+      "source_pages": [1],
+      "sections": [
+        {
+          "id": "reading_comprehension",
+          "name": "English reading comprehension",
+          "topics": [
+            {
+              "id": "understand_vocabulary_in_context",
+              "name": "Vocabulary in context",
+              "details": [
+                "Understand abstract vocabulary in real contexts.",
+                "Understand uncommon vocabulary in real contexts.",
+                "Understand specialized vocabulary in real contexts."
+              ]
+            },
+            {
+              "id": "textual_cohesion_coherence",
+              "name": "Textual cohesion and coherence",
+              "details": [
+                "Identify phenomena of textual cohesion.",
+                "Identify phenomena of textual coherence."
+              ]
+            },
+            {
+              "id": "extract_and_infer_information",
+              "name": "Information extraction and inference",
+              "details": [
+                "Extract specific information from a text.",
+                "Infer specific information from a text."
+              ]
+            }
+          ],
+          "text_types_used_for_assessment": [
+            "Short scientific non-fiction texts.",
+            "Classic fiction texts.",
+            "Contemporary fiction texts.",
+            "Short current-affairs texts published in newspapers.",
+            "Texts published in general magazines.",
+            "Texts published in specialized magazines."
+          ]
+        },
+        {
+          "id": "general_knowledge",
+          "name": "General knowledge and knowledge acquired in previous studies",
+          "topics": [
+            {
+              "id": "historical_geographical_orientation",
+              "name": "Historical and geographical orientation",
+              "details": [
+                "Orient oneself in represented space and time.",
+                "Place significant historical-cultural phenomena in space.",
+                "Place significant historical-cultural phenomena in time."
+              ]
+            },
+            {
+              "id": "national_international_institutions",
+              "name": "National and international institutions",
+              "details": [
+                "Knowledge of the main national institutions.",
+                "Knowledge of the main international institutions."
+              ]
+            },
+            {
+              "id": "law_economics_citizenship",
+              "name": "Legal, economic and citizenship-related phenomena",
+              "details": [
+                "Understand phenomena relating to legal fields.",
+                "Understand phenomena relating to economic fields.",
+                "Understand phenomena relating to citizenship."
+              ]
+            },
+            {
+              "id": "contemporary_public_debate",
+              "name": "Contemporary public debate and supranational context",
+              "details": [
+                "General knowledge in a supranational context.",
+                "Knowledge of topics subject to contemporary public debate."
+              ]
+            }
+          ],
+          "assessment_format": "Questions are based on short texts of different types and themes."
+        }
+      ]
+    },
+    {
+      "id": "logical_reasoning",
+      "number": 2,
+      "name": "Logical Reasoning and Problems",
+      "short_name": "Logical Reasoning",
+      "source_pages": [1],
+      "sections": [
+        {
+          "id": "logical_argument_completion",
+          "name": "Logical completion of arguments",
+          "topics": [
+            {
+              "id": "consistent_argument_completion",
+              "name": "Consistent completion of an argument",
+              "details": [
+                "Logically complete an argument.",
+                "Ensure that the completion is consistent with the stated premises."
+              ]
+            },
+            {
+              "id": "symbolic_and_verbal_premises",
+              "name": "Symbolic and verbal premises",
+              "details": [
+                "Interpret premises stated in symbolic form.",
+                "Interpret premises stated in verbal form."
+              ]
+            },
+            {
+              "id": "abstract_and_concrete_problems",
+              "name": "Reasoning about cases and problems",
+              "details": [
+                "Solve cases and problems of different kinds.",
+                "Handle problems of an abstract nature.",
+                "Adopt different forms of logical reasoning as required by the problem."
+              ]
+            }
+          ]
+        }
+      ],
+      "assessment_focus": "The questions test the ability to logically complete an argument in a way that is consistent with its premises."
+    },
+    {
+      "id": "biology",
+      "number": 3,
+      "name": "Biology",
+      "short_name": "Biology",
+      "source_pages": [2],
+      "sections": [
+        {
+          "id": "chemistry_of_living_things",
+          "name": "Chemistry of living things",
+          "topics": [
+            {
+              "id": "biological_chemistry",
+              "name": "Chemical basis of living systems",
+              "details": ["The chemistry of living things."]
+            },
+            {
+              "id": "weak_interactions",
+              "name": "Weak interactions",
+              "details": ["Biological importance of weak interactions."]
+            },
+            {
+              "id": "organic_biomolecules",
+              "name": "Organic molecules in organisms",
+              "details": [
+                "Organic molecules present in organisms.",
+                "Functions of the different organic molecules.",
+                "Role of enzymes."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cell_biology",
+          "name": "Cell biology",
+          "topics": [
+            {
+              "id": "cell_as_basis_of_life",
+              "name": "Cell as the basis of life",
+              "details": ["The cell as the basis of life.", "Cell theory.", "Cell dimensions."]
+            },
+            {
+              "id": "cell_types",
+              "name": "Types of cells",
+              "details": [
+                "Prokaryotic cells.",
+                "Eukaryotic cells.",
+                "Animal cells.",
+                "Plant cells."
+              ]
+            },
+            {
+              "id": "viruses",
+              "name": "Viruses",
+              "details": ["Viruses."]
+            },
+            {
+              "id": "cell_membrane",
+              "name": "Cell membrane",
+              "details": [
+                "Structure of the cell membrane.",
+                "Functions of the cell membrane.",
+                "Transport across the cell membrane."
+              ]
+            },
+            {
+              "id": "cell_structures",
+              "name": "Cell structures and functions",
+              "details": ["Cellular structures.", "Specific functions of cellular structures."]
+            }
+          ]
+        },
+        {
+          "id": "cell_cycle_and_reproduction",
+          "name": "Cell cycle and cellular reproduction",
+          "topics": [
+            {
+              "id": "mitosis_meiosis",
+              "name": "Mitosis and meiosis",
+              "details": ["Cell cycle.", "Cellular reproduction.", "Mitosis.", "Meiosis."]
+            },
+            {
+              "id": "chromosome_sets_maps",
+              "name": "Chromosome sets and chromosome maps",
+              "details": ["Chromosome set.", "Chromosome maps."]
+            }
+          ]
+        },
+        {
+          "id": "reproduction_and_inheritance",
+          "name": "Reproduction and inheritance",
+          "topics": [
+            {
+              "id": "life_cycles",
+              "name": "Life cycles",
+              "details": ["Life cycles."]
+            },
+            {
+              "id": "sexual_asexual_reproduction",
+              "name": "Types of reproduction",
+              "details": ["Sexual reproduction.", "Asexual reproduction."]
+            }
+          ]
+        },
+        {
+          "id": "genetics",
+          "name": "Genetics",
+          "topics": [
+            {
+              "id": "mendelian_genetics",
+              "name": "Mendelian genetics",
+              "details": ["Mendel's laws.", "Applications of Mendel's laws."]
+            },
+            {
+              "id": "classical_genetics",
+              "name": "Classical genetics",
+              "details": ["Chromosomal theory of inheritance.", "Inheritance patterns."]
+            },
+            {
+              "id": "molecular_genetics",
+              "name": "Molecular genetics",
+              "details": [
+                "Structure of DNA.",
+                "DNA duplication (replication).",
+                "Genetic code.",
+                "Protein synthesis.",
+                "DNA of prokaryotes.",
+                "Structure of the eukaryotic chromosome.",
+                "Genes.",
+                "Regulation of gene expression."
+              ]
+            },
+            {
+              "id": "human_genetics",
+              "name": "Human genetics",
+              "details": [
+                "Monofactorial transmission of traits.",
+                "Multifactorial transmission of traits.",
+                "Autosomal hereditary diseases.",
+                "X-linked hereditary diseases."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "evolution_and_mutations",
+          "name": "Mutations, selection and evolution",
+          "topics": [
+            {
+              "id": "mutations",
+              "name": "Mutations",
+              "details": ["Mutations."]
+            },
+            {
+              "id": "natural_artificial_selection",
+              "name": "Selection",
+              "details": ["Natural selection.", "Artificial selection."]
+            },
+            {
+              "id": "evolutionary_theories",
+              "name": "Evolution",
+              "details": [
+                "Evolutionary theories.",
+                "Genetic basis of evolution.",
+                "Relationship between heredity and environment."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "biotechnology",
+          "name": "Biotechnology",
+          "topics": [
+            {
+              "id": "recombinant_dna",
+              "name": "Recombinant DNA technology",
+              "details": [
+                "Recombinant DNA technology.",
+                "Applications of recombinant DNA technology."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "anatomy_and_physiology",
+          "name": "Animal and human anatomy and physiology",
+          "topics": [
+            {
+              "id": "animal_tissues",
+              "name": "Animal tissues",
+              "details": ["Animal tissues."]
+            },
+            {
+              "id": "human_systems",
+              "name": "Human anatomy and physiology",
+              "details": [
+                "Systems anatomy in humans.",
+                "Systems physiology in humans.",
+                "Human body systems and their interactions."
+              ]
+            },
+            {
+              "id": "homeostasis",
+              "name": "Homeostasis",
+              "details": ["Homeostasis."]
+            }
+          ]
+        },
+        {
+          "id": "bioenergetics",
+          "name": "Bioenergetics",
+          "topics": [
+            {
+              "id": "atp",
+              "name": "ATP and cellular energy",
+              "details": ["ATP as the energy currency of cells."]
+            },
+            {
+              "id": "redox_in_living_things",
+              "name": "Oxidation-reduction in living things",
+              "details": ["Oxidation-reduction reactions in living organisms."]
+            },
+            {
+              "id": "energy_processes",
+              "name": "Cellular energy processes",
+              "details": ["Photosynthesis.", "Glycolysis.", "Aerobic respiration.", "Fermentation."]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "number": 4,
+      "name": "Chemistry",
+      "short_name": "Chemistry",
+      "source_pages": [2, 3],
+      "sections": [
+        {
+          "id": "constitution_of_matter",
+          "name": "Constitution of matter",
+          "topics": [
+            {
+              "id": "states_of_matter",
+              "name": "States of aggregation of matter",
+              "details": ["States of aggregation of matter."]
+            },
+            {
+              "id": "homogeneous_heterogeneous_systems",
+              "name": "Homogeneous and heterogeneous systems",
+              "details": ["Heterogeneous systems.", "Homogeneous systems."]
+            },
+            {
+              "id": "elements_compounds",
+              "name": "Elements and compounds",
+              "details": ["Elements.", "Compounds."]
+            }
+          ]
+        },
+        {
+          "id": "gases",
+          "name": "Gases",
+          "topics": [
+            {
+              "id": "ideal_gas_laws",
+              "name": "Ideal gas laws",
+              "details": ["Ideal gas laws."]
+            }
+          ]
+        },
+        {
+          "id": "atomic_structure",
+          "name": "Structure of the atom",
+          "topics": [
+            {
+              "id": "elementary_particles",
+              "name": "Elementary particles",
+              "details": ["Elementary particles."]
+            },
+            {
+              "id": "atomic_mass_numbers_isotopes",
+              "name": "Atomic number, mass number and isotopes",
+              "details": ["Atomic number.", "Mass number.", "Isotopes."]
+            },
+            {
+              "id": "electronic_structure",
+              "name": "Electronic structure",
+              "details": ["Electronic structure of atoms of the various elements."]
+            }
+          ]
+        },
+        {
+          "id": "periodic_system",
+          "name": "Periodic system of elements",
+          "topics": [
+            {
+              "id": "periodic_table_organization",
+              "name": "Groups, periods and transition elements",
+              "details": ["Groups and periods.", "Transition elements."]
+            },
+            {
+              "id": "periodic_properties",
+              "name": "Periodic properties of elements",
+              "details": [
+                "Atomic radius.",
+                "Ionization potential (ionization energy).",
+                "Electronic affinity.",
+                "Metallic character."
+              ]
+            },
+            {
+              "id": "electronic_structure_and_properties",
+              "name": "Relationship between electronic structure and periodic properties",
+              "details": [
+                "Relationship between electronic structure and position in the periodic system.",
+                "Relationship between position in the periodic system and properties of elements."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chemical_bonding",
+          "name": "Chemical bond",
+          "topics": [
+            {
+              "id": "bond_types",
+              "name": "Types of chemical bonds",
+              "details": ["Ionic bond.", "Covalent bond.", "Metallic bond."]
+            },
+            {
+              "id": "bond_properties",
+              "name": "Bond properties",
+              "details": [
+                "Bonding energy (bond energy).",
+                "Polarity of bonds.",
+                "Electronegativity.",
+                "Intermolecular bonds."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "inorganic_chemistry",
+          "name": "Fundamentals of inorganic chemistry",
+          "topics": [
+            {
+              "id": "inorganic_nomenclature",
+              "name": "Nomenclature and properties of inorganic compounds",
+              "details": [
+                "Nomenclature of inorganic compounds.",
+                "Main properties of inorganic compounds.",
+                "Oxides.",
+                "Hydroxides.",
+                "Acids.",
+                "Salts."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chemical_reactions_stoichiometry",
+          "name": "Chemical reactions and stoichiometry",
+          "topics": [
+            {
+              "id": "chemical_mass_and_avogadro",
+              "name": "Mass and Avogadro's number",
+              "details": ["Atomic mass.", "Molecular mass.", "Avogadro's number."]
+            },
+            {
+              "id": "mole_concept",
+              "name": "Mole concept",
+              "details": ["Concept of the mole.", "Applications of the mole concept."]
+            },
+            {
+              "id": "stoichiometric_calculations",
+              "name": "Stoichiometric calculations",
+              "details": ["Elementary stoichiometric calculations."]
+            },
+            {
+              "id": "balancing_reactions",
+              "name": "Balancing chemical reactions",
+              "details": ["Balancing simple chemical reactions."]
+            },
+            {
+              "id": "reaction_types",
+              "name": "Types of chemical reactions",
+              "details": ["Different types of chemical reactions."]
+            }
+          ]
+        },
+        {
+          "id": "solutions",
+          "name": "Solutions",
+          "topics": [
+            {
+              "id": "water_solvent_properties",
+              "name": "Solvent properties of water",
+              "details": ["Solvent properties of water."]
+            },
+            {
+              "id": "solubility",
+              "name": "Solubility",
+              "details": ["Solubility."]
+            },
+            {
+              "id": "solution_concentration",
+              "name": "Concentration of solutions",
+              "details": ["Main methods of expressing the concentration of solutions."]
+            }
+          ]
+        },
+        {
+          "id": "aqueous_equilibria",
+          "name": "Equilibria in aqueous solution",
+          "topics": [
+            {
+              "id": "aqueous_solution_equilibria",
+              "name": "Aqueous equilibria",
+              "details": ["Equilibria in aqueous solution."]
+            }
+          ]
+        },
+        {
+          "id": "chemical_kinetics_catalysis",
+          "name": "Chemical kinetics and catalysis",
+          "topics": [
+            {
+              "id": "kinetics",
+              "name": "Chemical kinetics",
+              "details": ["Elements of chemical kinetics."]
+            },
+            {
+              "id": "catalysis",
+              "name": "Catalysis",
+              "details": ["Elements of catalysis."]
+            }
+          ]
+        },
+        {
+          "id": "oxidation_reduction",
+          "name": "Oxidation and reduction",
+          "topics": [
+            {
+              "id": "oxidation_number",
+              "name": "Oxidation number",
+              "details": ["Oxidation number."]
+            },
+            {
+              "id": "oxidizing_reducing_agents",
+              "name": "Oxidizing and reducing agents",
+              "details": [
+                "Concept of oxidant (oxidizing agent).",
+                "Concept of reducer (reducing agent)."
+              ]
+            },
+            {
+              "id": "redox_balancing",
+              "name": "Balancing redox reactions",
+              "details": ["Balancing simple oxidation-reduction reactions."]
+            }
+          ]
+        },
+        {
+          "id": "acids_bases",
+          "name": "Acids and bases",
+          "topics": [
+            {
+              "id": "acid_base_concepts",
+              "name": "Concepts of acids and bases",
+              "details": ["Concept of an acid.", "Concept of a base."]
+            },
+            {
+              "id": "aqueous_acidity",
+              "name": "Acidity, neutrality and basicity",
+              "details": [
+                "Acidity of aqueous solutions.",
+                "Neutrality of aqueous solutions.",
+                "Basicity of aqueous solutions."
+              ]
+            },
+            {
+              "id": "ph",
+              "name": "pH",
+              "details": ["The pH scale and concept of pH."]
+            },
+            {
+              "id": "hydrolysis_buffers",
+              "name": "Hydrolysis and buffer solutions",
+              "details": ["Hydrolysis.", "Buffer solutions."]
+            }
+          ]
+        },
+        {
+          "id": "organic_chemistry",
+          "name": "Fundamentals of organic chemistry",
+          "topics": [
+            {
+              "id": "carbon_bonds_formulas",
+              "name": "Carbon bonds and formulae",
+              "details": [
+                "Bonds between carbon atoms.",
+                "Empirical (crude, as translated in the source) formulae.",
+                "Structural formulae."
+              ]
+            },
+            {
+              "id": "isomerism",
+              "name": "Isomerism",
+              "details": ["Concept of isomerism."]
+            },
+            {
+              "id": "hydrocarbons",
+              "name": "Hydrocarbons",
+              "details": [
+                "Aliphatic hydrocarbons.",
+                "Alicyclic hydrocarbons.",
+                "Aromatic hydrocarbons."
+              ]
+            },
+            {
+              "id": "functional_groups",
+              "name": "Functional groups",
+              "details": [
+                "Alcohols.",
+                "Ethers.",
+                "Amines.",
+                "Aldehydes.",
+                "Ketones.",
+                "Carboxylic acids.",
+                "Esters.",
+                "Amides."
+              ]
+            },
+            {
+              "id": "organic_nomenclature",
+              "name": "Organic nomenclature",
+              "details": ["Elements of organic compound nomenclature."]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mathematics",
+      "number": 5,
+      "name": "Mathematics",
+      "short_name": "Mathematics",
+      "source_pages": [3],
+      "sections": [
+        {
+          "id": "number_sets_and_algebra",
+          "name": "Numerical sets and algebra",
+          "topics": [
+            {
+              "id": "number_sets",
+              "name": "Number sets",
+              "details": ["Natural numbers.", "Integers.", "Rational numbers.", "Real numbers."]
+            },
+            {
+              "id": "ordering_and_magnitude",
+              "name": "Ordering, comparison and magnitude",
+              "details": [
+                "Ordering and comparison of numbers.",
+                "Order of magnitude.",
+                "Scientific notation."
+              ]
+            },
+            {
+              "id": "operations_and_properties",
+              "name": "Operations and their properties",
+              "details": ["Operations on numbers.", "Properties of operations."]
+            },
+            {
+              "id": "proportions_percentages",
+              "name": "Proportions and percentages",
+              "details": ["Proportions.", "Percentages."]
+            },
+            {
+              "id": "powers_radicals",
+              "name": "Powers and radicals",
+              "details": [
+                "Powers with integer exponents.",
+                "Powers with rational exponents.",
+                "Properties of powers.",
+                "Radicals.",
+                "Properties of radicals."
+              ]
+            },
+            {
+              "id": "logarithms",
+              "name": "Logarithms",
+              "details": [
+                "Logarithms to base 10.",
+                "Natural logarithms (base e).",
+                "Properties of logarithms."
+              ]
+            },
+            {
+              "id": "combinatorics",
+              "name": "Combinatorics",
+              "details": ["Notes/elements of combinatorics."]
+            },
+            {
+              "id": "algebraic_expressions_polynomials",
+              "name": "Algebraic expressions and polynomials",
+              "details": [
+                "Algebraic expressions.",
+                "Polynomials.",
+                "Notable products.",
+                "Nth power of a binomial.",
+                "Factorization of polynomials.",
+                "Algebraic fractions."
+              ]
+            },
+            {
+              "id": "equations_inequalities_systems",
+              "name": "Equations, inequalities and systems",
+              "details": [
+                "First-degree algebraic equations.",
+                "Second-degree algebraic equations.",
+                "First-degree algebraic inequalities.",
+                "Second-degree algebraic inequalities.",
+                "Systems of equations."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "functions",
+          "name": "Functions",
+          "topics": [
+            {
+              "id": "fundamental_function_concepts",
+              "name": "Fundamental concepts and graphs",
+              "details": [
+                "Fundamental notions of functions.",
+                "Graphical representations of functions.",
+                "Domain.",
+                "Codomain.",
+                "Study of the sign of a function.",
+                "Continuity.",
+                "Maxima and minima.",
+                "Increasing and decreasing behaviour."
+              ]
+            },
+            {
+              "id": "elementary_functions",
+              "name": "Elementary functions",
+              "details": [
+                "Integer algebraic functions.",
+                "Fractional algebraic functions.",
+                "Exponential functions.",
+                "Logarithmic functions.",
+                "Trigonometric functions (the source translation uses 'goniometric')."
+              ]
+            },
+            {
+              "id": "composite_inverse_functions",
+              "name": "Composite and inverse functions",
+              "details": ["Composite functions.", "Inverse functions."]
+            },
+            {
+              "id": "trigonometric_equations_inequalities",
+              "name": "Trigonometric equations and inequalities",
+              "details": ["Trigonometric equations.", "Trigonometric inequalities."]
+            }
+          ]
+        },
+        {
+          "id": "geometry",
+          "name": "Geometry",
+          "topics": [
+            {
+              "id": "polygons_circles",
+              "name": "Polygons, circumference and circle",
+              "details": ["Polygons and their properties.", "Circumference.", "Circle."]
+            },
+            {
+              "id": "measurement",
+              "name": "Geometric measurements",
+              "details": [
+                "Measurements of lengths.",
+                "Measurements of areas/surfaces.",
+                "Measurements of volumes."
+              ]
+            },
+            {
+              "id": "plane_transformations",
+              "name": "Transformations and equivalence in the plane",
+              "details": ["Isometries.", "Similarities.", "Equivalences in the plane."]
+            },
+            {
+              "id": "geometric_loci_angles",
+              "name": "Geometric loci and angles",
+              "details": [
+                "Geometric loci.",
+                "Measurement of angles in degrees.",
+                "Measurement of angles in radians."
+              ]
+            },
+            {
+              "id": "trigonometry",
+              "name": "Basic trigonometry",
+              "details": [
+                "Sine of an angle.",
+                "Cosine of an angle.",
+                "Tangent of an angle.",
+                "Notable values of sine, cosine and tangent.",
+                "Trigonometric formulae.",
+                "Solution of triangles."
+              ]
+            },
+            {
+              "id": "coordinate_geometry",
+              "name": "Cartesian coordinate geometry",
+              "details": [
+                "Cartesian reference system in the plane.",
+                "Distance between two points.",
+                "Midpoint of a segment.",
+                "Equation of a straight line.",
+                "Conditions for parallelism.",
+                "Conditions for perpendicularity.",
+                "Distance of a point from a line."
+              ]
+            },
+            {
+              "id": "conic_sections",
+              "name": "Conic sections",
+              "details": [
+                "Equation of the circumference/circle.",
+                "Parabola and its representation in the Cartesian plane.",
+                "Hyperbola and its representation in the Cartesian plane.",
+                "Ellipse and its representation in the Cartesian plane."
+              ]
+            },
+            {
+              "id": "classical_geometry_theorems",
+              "name": "Classical geometry theorems",
+              "details": [
+                "Pythagorean theorem.",
+                "First Euclidean theorem.",
+                "Second Euclidean theorem."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "probability_statistics",
+          "name": "Probability and statistics",
+          "topics": [
+            {
+              "id": "frequency_distributions",
+              "name": "Frequency distributions",
+              "details": ["Frequency distributions according to the type of character/variable."]
+            },
+            {
+              "id": "graphical_representations",
+              "name": "Graphical representations",
+              "details": ["Main graphical representations of frequency distributions."]
+            },
+            {
+              "id": "random_experiments_events",
+              "name": "Random experiments and events",
+              "details": ["Concept of a random experiment.", "Concept of an event."]
+            },
+            {
+              "id": "probability_frequency",
+              "name": "Probability and frequency",
+              "details": ["Probability.", "Frequency."]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "number": 6,
+      "name": "Physics",
+      "short_name": "Physics",
+      "source_pages": [4],
+      "sections": [
+        {
+          "id": "physical_quantities_measurement",
+          "name": "Physical quantities and their measurement",
+          "topics": [
+            {
+              "id": "fundamental_derived_quantities",
+              "name": "Fundamental and derived quantities",
+              "details": ["Fundamental physical quantities.", "Derived physical quantities."]
+            },
+            {
+              "id": "systems_of_units",
+              "name": "Systems of measurement",
+              "details": [
+                "International system of units.",
+                "Technical system of units.",
+                "Multiples and submultiples."
+              ]
+            },
+            {
+              "id": "scientific_notation_conversions",
+              "name": "Scientific notation and unit conversions",
+              "details": [
+                "Scientific notation.",
+                "Main conversions between units of measurement belonging to different systems."
+              ]
+            },
+            {
+              "id": "scalars_vectors",
+              "name": "Scalar and vector quantities",
+              "details": [
+                "Scalar quantities.",
+                "Vector quantities.",
+                "Vectors.",
+                "Operations on vectors."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kinematics",
+          "name": "Kinematics",
+          "topics": [
+            {
+              "id": "description_of_motion",
+              "name": "Description of motion",
+              "details": ["Description of motion."]
+            },
+            {
+              "id": "velocity_acceleration",
+              "name": "Velocity and acceleration",
+              "details": [
+                "Velocity.",
+                "Angular velocity.",
+                "Acceleration.",
+                "Centripetal acceleration."
+              ]
+            },
+            {
+              "id": "types_of_motion",
+              "name": "Types of motion",
+              "details": [
+                "Uniform rectilinear motion.",
+                "Uniformly accelerated motion.",
+                "Uniform circular motion.",
+                "Harmonic motion."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dynamics",
+          "name": "Dynamics",
+          "topics": [
+            {
+              "id": "force_and_interaction",
+              "name": "Force and interaction",
+              "details": [
+                "Force as an interaction between bodies.",
+                "Forces represented as applied vectors."
+              ]
+            },
+            {
+              "id": "newtons_laws",
+              "name": "Principles of dynamics",
+              "details": [
+                "Principle of inertia (first law of dynamics).",
+                "Mass and the second law of dynamics.",
+                "Action and reaction (third principle of dynamics)."
+              ]
+            },
+            {
+              "id": "examples_of_forces",
+              "name": "Examples of forces",
+              "details": [
+                "Weight force.",
+                "Elastic force.",
+                "Static friction.",
+                "Dynamic friction."
+              ]
+            },
+            {
+              "id": "momentum_impulse",
+              "name": "Impulse and momentum",
+              "details": ["Impulse.", "Momentum.", "Principle of conservation of momentum."]
+            },
+            {
+              "id": "moments_angular_momentum",
+              "name": "Moments and angular momentum",
+              "details": ["Moment of a force.", "Angular momentum."]
+            },
+            {
+              "id": "work_energy_power",
+              "name": "Work, energy and power",
+              "details": [
+                "Work.",
+                "Kinetic energy.",
+                "Conservative forces.",
+                "Potential energy.",
+                "Principle of conservation of mechanical energy.",
+                "Power."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fluid_mechanics",
+          "name": "Fluid mechanics",
+          "topics": [
+            {
+              "id": "fluid_properties",
+              "name": "Properties of fluids",
+              "details": ["Density of fluids.", "Compressibility of fluids.", "Gases and liquids."]
+            },
+            {
+              "id": "hydrostatics",
+              "name": "Hydrostatics",
+              "details": [
+                "Pressure.",
+                "Pascal's principle.",
+                "Stevino's principle.",
+                "Archimedes' principle."
+              ]
+            },
+            {
+              "id": "fluid_dynamics",
+              "name": "Dynamics of liquids",
+              "details": ["One-dimensional motion.", "Flow.", "Flow rate.", "Continuity equation."]
+            },
+            {
+              "id": "ideal_real_fluids",
+              "name": "Ideal and real fluids",
+              "details": ["Ideal fluids.", "Bernoulli equation.", "Viscous forces in real fluids."]
+            }
+          ]
+        },
+        {
+          "id": "thermodynamics",
+          "name": "Thermodynamics",
+          "topics": [
+            {
+              "id": "thermal_equilibrium_temperature",
+              "name": "Equilibrium and temperature",
+              "details": ["Equilibrium.", "Concept of temperature.", "Thermometers."]
+            },
+            {
+              "id": "heat_calorimetry",
+              "name": "Heat and calorimetry",
+              "details": ["Concept of heat.", "Calorimetry."]
+            },
+            {
+              "id": "heat_transfer",
+              "name": "Heat transfer",
+              "details": ["Modes of heat propagation."]
+            },
+            {
+              "id": "heat_capacity_specific_heat",
+              "name": "Heat capacity and specific heat",
+              "details": ["Heat capacity.", "Specific heat."]
+            },
+            {
+              "id": "phase_changes_latent_heat",
+              "name": "Changes of state",
+              "details": ["Changes of state.", "Latent heats."]
+            },
+            {
+              "id": "gas_laws_thermodynamic_laws",
+              "name": "Gas laws and laws of thermodynamics",
+              "details": [
+                "Laws of ideal gases.",
+                "First law of thermodynamics.",
+                "Second law of thermodynamics."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "electricity_electromagnetism",
+          "name": "Electricity and electromagnetism",
+          "topics": [
+            {
+              "id": "electric_charges_coulomb",
+              "name": "Electric charges and Coulomb's law",
+              "details": ["Electric charges.", "Forces between charges.", "Coulomb's law."]
+            },
+            {
+              "id": "electric_field_potential",
+              "name": "Electric field and potential",
+              "details": ["Electric field.", "Electric potential.", "Equipotential surfaces."]
+            },
+            {
+              "id": "dielectrics_capacitance",
+              "name": "Dielectrics and capacitors",
+              "details": [
+                "Dielectric constant.",
+                "Capacitance.",
+                "Capacitors.",
+                "Electrostatic energy.",
+                "Series connection of capacitors.",
+                "Parallel connection of capacitors."
+              ]
+            },
+            {
+              "id": "generators_voltage_current",
+              "name": "Generators, voltage and current",
+              "details": ["Generators.", "Electric voltage.", "Electric current."]
+            },
+            {
+              "id": "resistance_ohms_law",
+              "name": "Resistance and Ohm's law",
+              "details": [
+                "Resistivity.",
+                "Resistance.",
+                "Resistors.",
+                "Ohm's law.",
+                "Series connection of resistors.",
+                "Parallel connection of resistors."
+              ]
+            },
+            {
+              "id": "kirchhoff_electrical_energy",
+              "name": "Circuit laws and electrical energy",
+              "details": [
+                "Kirchhoff's principles/laws.",
+                "Electrical work.",
+                "Electrical power.",
+                "Joule effect."
+              ]
+            },
+            {
+              "id": "direct_alternating_current",
+              "name": "Direct and alternating current",
+              "details": ["Direct current.", "Alternating current.", "Period.", "Frequency."]
+            },
+            {
+              "id": "magnetic_fields_forces",
+              "name": "Magnetic fields and forces",
+              "details": [
+                "Magnetic field of an electric current.",
+                "Forces on electric currents in magnetic fields."
+              ]
+            },
+            {
+              "id": "electromagnetic_induction",
+              "name": "Electromagnetic induction",
+              "details": ["Electromagnetic induction."]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "source_page_map": [
+    {
+      "page": 1,
+      "content": [
+        "Exam overview and admission requirements",
+        "Reading skills and knowledge acquired in studies",
+        "Logical reasoning and problems"
+      ]
+    },
+    {
+      "page": 2,
+      "content": ["Biology", "Beginning of Chemistry"]
+    },
+    {
+      "page": 3,
+      "content": ["Continuation of Chemistry", "Mathematics"]
+    },
+    {
+      "page": 4,
+      "content": ["Physics"]
+    }
+  ],
+  "interpretation_notes": [
+    "The PDF is a four-page syllabus attachment and is marked as machine-translated by Google.",
+    "The PDF does not specify question counts, marks, exam duration, negative marking, topic weightage, or a recommended study timetable; those details are intentionally not included as syllabus facts.",
+    "The source uses the translated term 'goniometric' for trigonometric topics; this JSON uses the standard English term 'trigonometric' and records the translation note.",
+    "The source phrase translated as 'crude formula' in organic chemistry is represented as 'empirical (crude, as translated in the source) formulae' to avoid silently changing the source meaning."
+  ]
+}

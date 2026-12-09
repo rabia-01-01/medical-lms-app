@@ -13,7 +13,7 @@ export class AIDraftsController {
         data: result,
       });
     } catch (err) {
-      next(err);
+      this.handleError(res, err, next);
     }
   };
 
@@ -27,7 +27,7 @@ export class AIDraftsController {
         data: job,
       });
     } catch (err) {
-      next(err);
+      this.handleError(res, err, next);
     }
   };
 
@@ -40,7 +40,7 @@ export class AIDraftsController {
         data: reviews,
       });
     } catch (err) {
-      next(err);
+      this.handleError(res, err, next);
     }
   };
 
@@ -62,9 +62,35 @@ export class AIDraftsController {
         data: result,
       });
     } catch (err) {
-      next(err);
+      this.handleError(res, err, next);
     }
   };
+
+  private handleError(res: Response, err: unknown, next: NextFunction): void {
+    if (err instanceof Error) {
+      if (err.message.startsWith("Access Denied") || err.message.startsWith("Access denied")) {
+        res.status(403).json({
+          success: false,
+          error: {
+            code: "FORBIDDEN_ACCESS",
+            message: err.message,
+          },
+        });
+        return;
+      }
+      if (err.message.includes("not found")) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: "NOT_FOUND",
+            message: err.message,
+          },
+        });
+        return;
+      }
+    }
+    next(err);
+  }
 
   /**
    * Helper extracting auth identity and role from headers/request context

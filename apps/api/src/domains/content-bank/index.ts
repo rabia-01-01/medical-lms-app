@@ -3,3 +3,7 @@ export * from "./ai-drafts.repository";
 export * from "./ai-drafts.service";
 export * from "./ai-drafts.controller";
 export * from "./ai-drafts.routes";
+export * from "./question-authoring.repository";
+export * from "./question-authoring.service";
+export * from "./question-authoring.controller";
+export * from "./question-authoring.routes";

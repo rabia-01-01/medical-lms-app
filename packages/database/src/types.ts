@@ -15,6 +15,8 @@ export type EnrollmentStatus = 'ACTIVE' | 'TRANSFERRED' | 'WITHDRAWN' | 'COMPLET
 export type AssignmentStatus = 'ACTIVE' | 'INACTIVE';
 export type ContentScope = 'PLATFORM' | 'INSTITUTION';
 export type SyllabusNodeType = 'SUBJECT' | 'SECTION' | 'CHAPTER' | 'TOPIC' | 'SKILL';
+export type ProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+export type FileScanStatus = 'PENDING' | 'CLEAN' | 'QUARANTINED';
 export type ResourceType =
   'NOTE' | 'PDF' | 'BOOK_REFERENCE' | 'DPP' | 'PYQ' | 'VIDEO' | 'IMAGE' | 'LINK';
 export type PublicationStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'ARCHIVED' | 'REJECTED';
@@ -160,6 +162,128 @@ export interface Database {
           'id' | 'created_at'
         >;
         Update: Partial<Database['public']['Tables']['learner_exam_access']['Insert']>;
+      };
+      syllabus_versions: {
+        Row: {
+          id: string;
+          exam_version_id: string;
+          version_number: number;
+          status: ExamVersionStatus;
+          source_url: string | null;
+          published_at: string | null;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['syllabus_versions']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['syllabus_versions']['Insert']>;
+      };
+      syllabus_nodes: {
+        Row: {
+          id: string;
+          syllabus_version_id: string;
+          parent_node_id: string | null;
+          node_type: SyllabusNodeType;
+          code: string;
+          name: string;
+          description: string | null;
+          display_order: number;
+          source_reference: string | null;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['syllabus_nodes']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['syllabus_nodes']['Insert']>;
+      };
+      syllabus_node_relationships: {
+        Row: {
+          ancestor_id: string;
+          descendant_id: string;
+          depth: number;
+        };
+        Insert: Database['public']['Tables']['syllabus_node_relationships']['Row'];
+        Update: Partial<Database['public']['Tables']['syllabus_node_relationships']['Row']>;
+      };
+      student_topic_progress: {
+        Row: {
+          id: string;
+          profile_id: string;
+          syllabus_node_id: string;
+          status: ProgressStatus;
+          mastery_score: number | null;
+          completed_at: string | null;
+          updated_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['student_topic_progress']['Row'], 'id'>;
+        Update: Partial<Database['public']['Tables']['student_topic_progress']['Insert']>;
+      };
+      student_enrollments: {
+        Row: {
+          id: string;
+          profile_id: string;
+          batch_id: string;
+          status: EnrollmentStatus;
+          created_at: string;
+        };
+        Insert: Omit<
+          Database['public']['Tables']['student_enrollments']['Row'],
+          'id' | 'created_at'
+        >;
+        Update: Partial<Database['public']['Tables']['student_enrollments']['Insert']>;
+      };
+      resources: {
+        Row: {
+          id: string;
+          content_scope: ContentScope;
+          institution_id: string | null;
+          exam_version_id: string | null;
+          course_id: string | null;
+          syllabus_node_id: string | null;
+          title: string;
+          description: string | null;
+          resource_type: ResourceType;
+          reading_content: string | null;
+          language_code: string;
+          license_status: string | null;
+          status: PublicationStatus;
+          created_by: string;
+          reviewed_by: string | null;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Omit<
+          Database['public']['Tables']['resources']['Row'],
+          'id' | 'created_at' | 'updated_at'
+        >;
+        Update: Partial<Database['public']['Tables']['resources']['Insert']>;
+      };
+      resource_files: {
+        Row: {
+          id: string;
+          resource_id: string;
+          bucket_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          file_size_bytes: number;
+          checksum_sha256: string | null;
+          scan_status: FileScanStatus;
+          created_at: string;
+        };
+        Insert: Omit<Database['public']['Tables']['resource_files']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['resource_files']['Insert']>;
+      };
+      resource_eligibility: {
+        Row: {
+          id: string;
+          resource_id: string;
+          batch_id: string;
+          created_at: string;
+        };
+        Insert: Omit<
+          Database['public']['Tables']['resource_eligibility']['Row'],
+          'id' | 'created_at'
+        >;
+        Update: Partial<Database['public']['Tables']['resource_eligibility']['Insert']>;
       };
       assessment_attempts: {
         Row: {

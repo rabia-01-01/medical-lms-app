@@ -1,0 +1,1187 @@
+{
+  "metadata": {
+    "title": "NEET (UG) 2026 Syllabus",
+    "exam": "National Eligibility cum Entrance Test (Undergraduate)",
+    "exam_year": 2026,
+    "academic_session": "2026-27",
+    "issuing_authority": "National Testing Agency (NTA), based on syllabus finalized by the National Medical Commission (NMC), Undergraduate Medical Education Board (UGMEB)",
+    "public_notice_date": "2026-01-08",
+    "syllabus_finalization_notice_date": "2025-12-22",
+    "source_document": "NEET_syllabus.pdf",
+    "source_document_pages": 18,
+    "syllabus_content_pages": "4-18",
+    "official_reference_websites": ["https://www.nmc.org.in/", "https://neet.nta.nic.in/"],
+    "notes": [
+      "This JSON is a structured transcription and organization of the uploaded NEET UG 2026 syllabus PDF.",
+      "Topic wording and scope follow the uploaded document. Obvious line-break and OCR spacing artifacts have been normalized for readability.",
+      "The PDF does not provide chapter-wise weightage, question counts, marks distribution, or a Class 11/Class 12 mapping; these have not been added.",
+      "The Physics, Chemistry, and Biology units are retained in the order used in the PDF."
+    ]
+  },
+  "subjects": [
+    {
+      "id": "physics",
+      "name": "Physics",
+      "unit_count": 20,
+      "source_pages": "4-8",
+      "units": [
+        {
+          "unit_number": 1,
+          "title": "Physics and Measurement",
+          "topics": [
+            "Units of measurements",
+            "System of Units",
+            "SI Units",
+            "Fundamental and derived units",
+            "Least count",
+            "Significant figures",
+            "Errors in measurements",
+            "Dimensions of physical quantities",
+            "Dimensional analysis and its applications"
+          ]
+        },
+        {
+          "unit_number": 2,
+          "title": "Kinematics",
+          "topics": [
+            "Frame of reference",
+            "Motion in a straight line",
+            "Position-time graph",
+            "Speed and velocity",
+            "Uniform and non-uniform motion",
+            "Average speed and instantaneous velocity",
+            "Uniformly accelerated motion",
+            "Velocity-time and position-time graphs",
+            "Relations for uniformly accelerated motion",
+            "Scalars and vectors",
+            "Vector addition and subtraction",
+            "Scalar and vector products",
+            "Unit vector",
+            "Resolution of a vector",
+            "Relative velocity",
+            "Motion in a plane",
+            "Projectile motion",
+            "Uniform circular motion"
+          ]
+        },
+        {
+          "unit_number": 3,
+          "title": "Laws of Motion",
+          "topics": [
+            "Force and inertia",
+            "Newton's first law of motion",
+            "Momentum",
+            "Newton's second law of motion",
+            "Impulse",
+            "Newton's third law of motion",
+            "Law of conservation of linear momentum and its applications",
+            "Equilibrium of concurrent forces",
+            "Static and kinetic friction",
+            "Laws of friction",
+            "Rolling friction",
+            "Dynamics of uniform circular motion",
+            "Centripetal force and its applications",
+            "Vehicle on a level circular road",
+            "Vehicle on a banked road"
+          ]
+        },
+        {
+          "unit_number": 4,
+          "title": "Work, Energy, and Power",
+          "topics": [
+            "Work done by a constant force and a variable force",
+            "Kinetic and potential energies",
+            "Work-energy theorem",
+            "Power",
+            "Potential energy of a spring",
+            "Conservation of mechanical energy",
+            "Conservative and non-conservative forces",
+            "Motion in a vertical circle",
+            "Elastic and inelastic collisions in one and two dimensions"
+          ]
+        },
+        {
+          "unit_number": 5,
+          "title": "Rotational Motion",
+          "topics": [
+            "Centre of mass of a two-particle system",
+            "Centre of mass of a rigid body",
+            "Basic concepts of rotational motion",
+            "Moment of a force",
+            "Torque",
+            "Angular momentum",
+            "Conservation of angular momentum and its applications",
+            "Moment of inertia",
+            "Radius of gyration",
+            "Values of moments of inertia for simple geometrical objects",
+            "Parallel and perpendicular axes theorems and their applications",
+            "Equilibrium of rigid bodies",
+            "Rigid body rotation and equations of rotational motion",
+            "Comparison of linear and rotational motions"
+          ]
+        },
+        {
+          "unit_number": 6,
+          "title": "Gravitation",
+          "topics": [
+            "Universal law of gravitation",
+            "Acceleration due to gravity and its variation with altitude and depth",
+            "Kepler's laws of planetary motion",
+            "Gravitational potential energy",
+            "Gravitational potential",
+            "Escape velocity",
+            "Motion of a satellite",
+            "Orbital velocity",
+            "Time period and energy of a satellite"
+          ]
+        },
+        {
+          "unit_number": 7,
+          "title": "Properties of Solids and Liquids",
+          "topics": [
+            "Elastic behaviour",
+            "Stress-strain relationship",
+            "Hooke's law",
+            "Young's modulus",
+            "Bulk modulus",
+            "Modulus of rigidity",
+            "Pressure due to a fluid column",
+            "Pascal's law and its applications",
+            "Effect of gravity on fluid pressure",
+            "Viscosity",
+            "Stokes' law",
+            "Terminal velocity",
+            "Streamline and turbulent flow",
+            "Critical velocity",
+            "Bernoulli's principle and its applications",
+            "Surface energy and surface tension",
+            "Angle of contact",
+            "Excess pressure across a curved surface",
+            "Applications of surface tension: drops, bubbles and capillary rise",
+            "Heat and temperature",
+            "Thermal expansion",
+            "Specific heat capacity",
+            "Calorimetry",
+            "Change of state",
+            "Latent heat",
+            "Heat transfer: conduction, convection and radiation"
+          ]
+        },
+        {
+          "unit_number": 8,
+          "title": "Thermodynamics",
+          "topics": [
+            "Thermal equilibrium",
+            "Zeroth law of thermodynamics",
+            "Concept of temperature",
+            "Heat, work and internal energy",
+            "First law of thermodynamics",
+            "Isothermal and adiabatic processes",
+            "Second law of thermodynamics",
+            "Reversible and irreversible processes"
+          ]
+        },
+        {
+          "unit_number": 9,
+          "title": "Kinetic Theory of Gases",
+          "topics": [
+            "Equation of state of a perfect gas",
+            "Work done on compressing a gas",
+            "Kinetic theory of gases and its assumptions",
+            "Concept of pressure",
+            "Kinetic interpretation of temperature",
+            "RMS speed of gas molecules",
+            "Degrees of freedom",
+            "Law of equipartition of energy and applications to specific heat capacities of gases",
+            "Mean free path",
+            "Avogadro's number"
+          ]
+        },
+        {
+          "unit_number": 10,
+          "title": "Oscillations and Waves",
+          "topics": [
+            "Oscillations and periodic motion",
+            "Time period",
+            "Frequency",
+            "Displacement as a function of time",
+            "Periodic functions",
+            "Simple harmonic motion (SHM) and its equation",
+            "Phase",
+            "Oscillations of a spring",
+            "Restoring force and force constant",
+            "Energy in SHM: kinetic and potential energies",
+            "Simple pendulum and derivation of the expression for its time period",
+            "Wave motion",
+            "Longitudinal and transverse waves",
+            "Speed of a travelling wave",
+            "Displacement relation for a progressive wave",
+            "Principle of superposition of waves",
+            "Reflection of waves",
+            "Standing waves in strings and organ pipes",
+            "Fundamental mode and harmonics",
+            "Beats"
+          ]
+        },
+        {
+          "unit_number": 11,
+          "title": "Electrostatics",
+          "topics": [
+            "Electric charges and conservation of charge",
+            "Coulomb's law and forces between two point charges",
+            "Forces between multiple charges",
+            "Superposition principle",
+            "Continuous charge distribution",
+            "Electric field",
+            "Electric field due to a point charge",
+            "Electric field lines",
+            "Electric dipole",
+            "Electric field due to a dipole",
+            "Torque on a dipole in a uniform electric field",
+            "Electric flux",
+            "Gauss's law and applications to an infinitely long uniformly charged straight wire",
+            "Gauss's law application to a uniformly charged infinite plane sheet",
+            "Gauss's law application to a uniformly charged thin spherical shell",
+            "Electric potential and its calculation for a point charge, electric dipole and system of charges",
+            "Potential difference",
+            "Equipotential surfaces",
+            "Electrical potential energy of a system of two point charges",
+            "Electrical potential energy of an electric dipole in an electrostatic field",
+            "Conductors and insulators",
+            "Dielectrics and electric polarization",
+            "Capacitors and capacitance",
+            "Combination of capacitors in series and parallel",
+            "Capacitance of a parallel-plate capacitor with and without a dielectric medium",
+            "Energy stored in a capacitor"
+          ]
+        },
+        {
+          "unit_number": 12,
+          "title": "Current Electricity",
+          "topics": [
+            "Electric current",
+            "Drift velocity and mobility and their relation with electric current",
+            "Ohm's law",
+            "Electrical resistance",
+            "V-I characteristics of Ohmic and non-ohmic conductors",
+            "Electrical energy and power",
+            "Electrical resistivity and conductivity",
+            "Series and parallel combinations of resistors",
+            "Temperature dependence of resistance",
+            "Internal resistance",
+            "Potential difference and EMF of a cell",
+            "Combination of cells in series and parallel",
+            "Kirchhoff's laws and their applications",
+            "Wheatstone bridge",
+            "Metre bridge"
+          ]
+        },
+        {
+          "unit_number": 13,
+          "title": "Magnetic Effects of Current and Magnetism",
+          "topics": [
+            "Biot-Savart law and its application to a current-carrying circular loop",
+            "Ampere's law and applications to an infinitely long current-carrying straight wire and solenoid",
+            "Force on a moving charge in uniform magnetic and electric fields",
+            "Force on a current-carrying conductor in a uniform magnetic field",
+            "Force between two parallel current-carrying conductors",
+            "Definition of ampere",
+            "Torque on a current loop in a uniform magnetic field",
+            "Moving-coil galvanometer",
+            "Sensitivity of a moving-coil galvanometer",
+            "Conversion of galvanometer into ammeter and voltmeter",
+            "Current loop as a magnetic dipole and its magnetic dipole moment",
+            "Bar magnet as an equivalent solenoid",
+            "Magnetic field lines",
+            "Magnetic field due to a magnetic dipole (bar magnet) along its axis and perpendicular to its axis",
+            "Torque on a magnetic dipole in a uniform magnetic field",
+            "Paramagnetic, diamagnetic and ferromagnetic substances with examples",
+            "Effect of temperature on magnetic properties"
+          ]
+        },
+        {
+          "unit_number": 14,
+          "title": "Electromagnetic Induction and Alternating Currents",
+          "topics": [
+            "Electromagnetic induction",
+            "Faraday's law",
+            "Induced EMF and current",
+            "Lenz's law",
+            "Eddy currents",
+            "Self and mutual inductance",
+            "Alternating currents",
+            "Peak and RMS values of alternating current and voltage",
+            "Reactance and impedance",
+            "LCR series circuit",
+            "Resonance",
+            "Power in AC circuits",
+            "Wattless current",
+            "AC generator",
+            "Transformer"
+          ]
+        },
+        {
+          "unit_number": 15,
+          "title": "Electromagnetic Waves",
+          "topics": [
+            "Displacement current",
+            "Electromagnetic waves and their characteristics",
+            "Transverse nature of electromagnetic waves",
+            "Electromagnetic spectrum: radio waves, microwaves, infrared, visible, ultraviolet, X-rays and gamma rays",
+            "Applications of electromagnetic waves"
+          ]
+        },
+        {
+          "unit_number": 16,
+          "title": "Optics",
+          "topics": [
+            "Reflection of light",
+            "Spherical mirrors",
+            "Mirror formula",
+            "Refraction of light at plane and spherical surfaces",
+            "Thin lens formula",
+            "Lens maker formula",
+            "Total internal reflection and its applications",
+            "Magnification",
+            "Power of a lens",
+            "Combination of thin lenses in contact",
+            "Refraction of light through a prism",
+            "Microscope and astronomical telescope (reflecting and refracting) and their magnifying powers",
+            "Wave optics",
+            "Wavefront and Huygens' principle",
+            "Laws of reflection and refraction using Huygens' principle",
+            "Interference",
+            "Young's double-slit experiment and expression for fringe width",
+            "Coherent sources and sustained interference of light",
+            "Diffraction due to a single slit",
+            "Width of central maximum",
+            "Polarization",
+            "Plane-polarized light",
+            "Brewster's law",
+            "Uses of plane-polarized light and Polaroid"
+          ]
+        },
+        {
+          "unit_number": 17,
+          "title": "Dual Nature of Matter and Radiation",
+          "topics": [
+            "Dual nature of radiation",
+            "Photoelectric effect",
+            "Hertz and Lenard's observations",
+            "Einstein's photoelectric equation",
+            "Particle nature of light",
+            "Matter waves and wave nature of particles",
+            "de Broglie relation"
+          ]
+        },
+        {
+          "unit_number": 18,
+          "title": "Atoms and Nuclei",
+          "topics": [
+            "Alpha-particle scattering experiment",
+            "Rutherford's model of the atom",
+            "Bohr model",
+            "Energy levels",
+            "Hydrogen spectrum",
+            "Composition and size of nucleus",
+            "Atomic masses",
+            "Mass-energy relation",
+            "Mass defect",
+            "Binding energy per nucleon and its variation with mass number",
+            "Nuclear fission",
+            "Nuclear fusion"
+          ]
+        },
+        {
+          "unit_number": 19,
+          "title": "Electronic Devices",
+          "topics": [
+            "Semiconductors",
+            "Semiconductor diode",
+            "I-V characteristics in forward and reverse bias",
+            "Diode as a rectifier",
+            "I-V characteristics of LED",
+            "Photodiode",
+            "Solar cell",
+            "Zener diode",
+            "Zener diode as a voltage regulator",
+            "Logic gates: OR, AND, NOT, NAND and NOR"
+          ]
+        },
+        {
+          "unit_number": 20,
+          "title": "Experimental Skills",
+          "topics": [
+            "Vernier calipers: use to measure internal and external diameter and depth of a vessel",
+            "Screw gauge: use to determine thickness or diameter of a thin sheet or wire",
+            "Simple pendulum: dissipation of energy by plotting a graph between square of amplitude and time",
+            "Metre scale: determine mass of a given object by the principle of moments",
+            "Young's modulus of elasticity of the material of a metallic wire",
+            "Surface tension of water by capillary rise and effect of detergents",
+            "Coefficient of viscosity of a viscous liquid by measuring terminal velocity of a spherical body",
+            "Speed of sound in air at room temperature using a resonance tube",
+            "Specific heat capacity of a given solid and liquid by method of mixtures",
+            "Resistivity of the material of a given wire using a metre bridge",
+            "Resistance of a given wire using Ohm's law",
+            "Resistance and figure of merit of a galvanometer by half-deflection method",
+            "Focal length of a convex mirror, concave mirror and convex lens using the parallax method",
+            "Plot of angle of deviation versus angle of incidence for a triangular prism",
+            "Refractive index of a glass slab using a travelling microscope",
+            "Characteristic curves of a p-n junction diode in forward and reverse bias",
+            "Characteristic curves of a Zener diode and finding reverse breakdown voltage",
+            "Identification of diode, LED, resistor and capacitor from a mixed collection of such items"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "name": "Chemistry",
+      "unit_count": 20,
+      "source_pages": "9-14",
+      "sections": [
+        {
+          "section_id": "physical_chemistry",
+          "section_name": "Physical Chemistry",
+          "units": [
+            {
+              "unit_number": 1,
+              "title": "Some Basic Concepts in Chemistry",
+              "topics": [
+                "Matter and its nature",
+                "Dalton's atomic theory",
+                "Concept of atom, molecule, element and compound",
+                "Laws of chemical combination",
+                "Atomic and molecular masses",
+                "Mole concept",
+                "Molar mass",
+                "Percentage composition",
+                "Empirical and molecular formulae",
+                "Chemical equations and stoichiometry"
+              ]
+            },
+            {
+              "unit_number": 2,
+              "title": "Atomic Structure",
+              "topics": [
+                "Nature of electromagnetic radiation",
+                "Photoelectric effect",
+                "Spectrum of the hydrogen atom",
+                "Bohr model of a hydrogen atom and its postulates",
+                "Derivation of relations for electron energy and radii of different orbits",
+                "Limitations of Bohr's model",
+                "Dual nature of matter",
+                "de Broglie relationship",
+                "Heisenberg uncertainty principle",
+                "Elementary ideas of quantum mechanics",
+                "Quantum-mechanical model of the atom and its important features",
+                "Atomic orbitals as one-electron wave functions",
+                "Variation of Ψ and Ψ² with r for 1s and 2s orbitals",
+                "Principal, angular momentum and magnetic quantum numbers and their significance",
+                "Shapes of s, p and d orbitals",
+                "Electron spin and spin quantum number",
+                "Aufbau principle",
+                "Pauli's exclusion principle",
+                "Hund's rule",
+                "Electronic configuration of elements",
+                "Extra stability of half-filled and completely filled orbitals"
+              ]
+            },
+            {
+              "unit_number": 3,
+              "title": "Chemical Bonding and Molecular Structure",
+              "topics": [
+                "Kossel-Lewis approach to chemical bond formation",
+                "Ionic and covalent bonds",
+                "Formation of ionic bonds and factors affecting their formation",
+                "Calculation of lattice enthalpy",
+                "Electronegativity",
+                "Fajans' rule",
+                "Dipole moment",
+                "VSEPR theory and shapes of simple molecules",
+                "Valence bond theory and its important features",
+                "Hybridization involving s, p and d orbitals",
+                "Resonance",
+                "Molecular orbital theory and its important features",
+                "Linear combination of atomic orbitals (LCAOs)",
+                "Bonding and antibonding molecular orbitals",
+                "Sigma and pi bonds",
+                "Molecular orbital electronic configurations of homonuclear diatomic molecules",
+                "Bond order, bond length and bond energy",
+                "Elementary idea of metallic bonding",
+                "Hydrogen bonding and its applications"
+              ]
+            },
+            {
+              "unit_number": 4,
+              "title": "Chemical Thermodynamics",
+              "topics": [
+                "Fundamentals of thermodynamics",
+                "System and surroundings",
+                "Extensive and intensive properties",
+                "State functions",
+                "Types of processes",
+                "First law of thermodynamics",
+                "Work, heat, internal energy and enthalpy",
+                "Heat capacity and molar heat capacity",
+                "Hess's law of constant heat summation",
+                "Enthalpies of bond dissociation, combustion, formation, atomization, sublimation, phase transition, hydration, ionization and solution",
+                "Second law of thermodynamics",
+                "Spontaneity of processes",
+                "ΔS of the universe as a criterion for spontaneity",
+                "ΔG of the system as a criterion for spontaneity",
+                "Standard Gibbs energy change (ΔG°) and equilibrium constant"
+              ]
+            },
+            {
+              "unit_number": 5,
+              "title": "Solutions",
+              "topics": [
+                "Methods of expressing concentration: molality, molarity, mole fraction and percentage by volume and mass",
+                "Vapour pressure of solutions",
+                "Raoult's law",
+                "Ideal and non-ideal solutions",
+                "Vapour-pressure-composition plots for ideal and non-ideal solutions",
+                "Colligative properties of dilute solutions",
+                "Relative lowering of vapour pressure",
+                "Depression of freezing point",
+                "Elevation of boiling point",
+                "Osmotic pressure",
+                "Determination of molecular mass using colligative properties",
+                "Abnormal value of molar mass",
+                "van't Hoff factor and its significance"
+              ]
+            },
+            {
+              "unit_number": 6,
+              "title": "Equilibrium",
+              "topics": [
+                "Meaning of equilibrium",
+                "Concept of dynamic equilibrium",
+                "Equilibria involving physical processes: solid-liquid, liquid-gas and solid-gas equilibria",
+                "Henry's law",
+                "General characteristics of equilibrium involving physical processes",
+                "Equilibrium involving chemical processes",
+                "Law of chemical equilibrium",
+                "Equilibrium constants Kp and Kc and their significance",
+                "Significance of ΔG and ΔG° in chemical equilibrium",
+                "Factors affecting equilibrium concentration, pressure and temperature",
+                "Effect of catalyst",
+                "Le Chatelier's principle",
+                "Weak and strong electrolytes",
+                "Ionization of electrolytes",
+                "Arrhenius, Brønsted-Lowry and Lewis concepts of acids and bases and their ionization",
+                "Acid-base equilibria including multistage ionization",
+                "Ionization constants",
+                "Ionization of water",
+                "pH scale",
+                "Common ion effect",
+                "Hydrolysis of salts and pH of their solutions",
+                "Solubility of sparingly soluble salts and solubility products",
+                "Buffer solutions"
+              ]
+            },
+            {
+              "unit_number": 7,
+              "title": "Redox Reactions and Electrochemistry",
+              "topics": [
+                "Electronic concepts of oxidation and reduction",
+                "Redox reactions",
+                "Oxidation number",
+                "Rules for assigning oxidation number",
+                "Balancing redox reactions",
+                "Electrolytic and metallic conduction",
+                "Conductance in electrolytic solutions",
+                "Molar conductivities and their variation with concentration",
+                "Kohlrausch's law and its applications",
+                "Electrochemical cells: electrolytic and galvanic cells",
+                "Different types of electrodes",
+                "Electrode potentials including standard electrode potential",
+                "Half-cell and cell reactions",
+                "EMF of a galvanic cell and its measurement",
+                "Nernst equation and its applications",
+                "Relationship between cell potential and Gibbs' energy change",
+                "Dry cell and lead accumulator",
+                "Fuel cells"
+              ]
+            },
+            {
+              "unit_number": 8,
+              "title": "Chemical Kinetics",
+              "topics": [
+                "Rate of a chemical reaction",
+                "Factors affecting reaction rate: concentration, temperature, pressure and catalyst",
+                "Elementary and complex reactions",
+                "Order and molecularity of reactions",
+                "Rate law",
+                "Rate constant and its units",
+                "Differential and integral forms of zero-order and first-order reactions",
+                "Characteristics and half-lives of zero-order and first-order reactions",
+                "Effect of temperature on reaction rates",
+                "Arrhenius theory",
+                "Activation energy and its calculation",
+                "Collision theory of bimolecular gaseous reactions (no derivation)"
+              ]
+            }
+          ]
+        },
+        {
+          "section_id": "inorganic_chemistry",
+          "section_name": "Inorganic Chemistry",
+          "units": [
+            {
+              "unit_number": 9,
+              "title": "Classification of Elements and Periodicity in Properties",
+              "topics": [
+                "Modern periodic law",
+                "Present form of the periodic table",
+                "s, p, d and f block elements",
+                "Periodic trends in atomic and ionic radii",
+                "Ionization enthalpy",
+                "Electron gain enthalpy",
+                "Valence",
+                "Oxidation states",
+                "Chemical reactivity"
+              ]
+            },
+            {
+              "unit_number": 10,
+              "title": "P-Block Elements",
+              "topics": [
+                "Group 13 to Group 18 elements",
+                "General introduction",
+                "Electronic configuration",
+                "General trends in physical and chemical properties across periods and down groups",
+                "Unique behaviour of the first element in each group"
+              ]
+            },
+            {
+              "unit_number": 11,
+              "title": "d- and f-Block Elements",
+              "topics": [
+                "Transition elements: general introduction, electronic configuration, occurrence and characteristics",
+                "General trends in properties of first-row transition elements",
+                "Physical properties",
+                "Ionization enthalpy",
+                "Oxidation states",
+                "Atomic radii",
+                "Colour",
+                "Catalytic behaviour",
+                "Magnetic properties",
+                "Complex formation",
+                "Interstitial compounds",
+                "Alloy formation",
+                "Preparation, properties and uses of K2Cr2O7",
+                "Preparation, properties and uses of KMnO4",
+                "Inner transition elements",
+                "Lanthanoids: electronic configuration, oxidation states and lanthanoid contraction",
+                "Actinoids: electronic configuration and oxidation states"
+              ]
+            },
+            {
+              "unit_number": 12,
+              "title": "Co-ordination Compounds",
+              "topics": [
+                "Introduction to coordination compounds",
+                "Werner's theory",
+                "Ligands",
+                "Coordination number",
+                "Denticity",
+                "Chelation",
+                "IUPAC nomenclature of mononuclear coordination compounds",
+                "Isomerism",
+                "Bonding: valence bond approach and basic ideas of crystal field theory",
+                "Colour and magnetic properties",
+                "Importance in qualitative analysis, extraction of metals and biological systems"
+              ]
+            }
+          ]
+        },
+        {
+          "section_id": "organic_chemistry",
+          "section_name": "Organic Chemistry",
+          "units": [
+            {
+              "unit_number": 13,
+              "title": "Purification and Characterisation of Organic Compounds",
+              "topics": [
+                "Purification by crystallization",
+                "Sublimation",
+                "Distillation",
+                "Differential extraction",
+                "Chromatography: principles and applications",
+                "Qualitative detection of nitrogen, sulphur, phosphorus and halogens",
+                "Basic principles of quantitative estimation of carbon, hydrogen, nitrogen, halogens, sulphur and phosphorus",
+                "Calculations of empirical and molecular formulae",
+                "Numerical problems in organic quantitative analysis"
+              ]
+            },
+            {
+              "unit_number": 14,
+              "title": "Some Basic Principles of Organic Chemistry",
+              "topics": [
+                "Tetravalency of carbon",
+                "Shapes of simple molecules",
+                "Hybridization (s and p)",
+                "Classification of organic compounds based on functional groups and compounds containing halogens, oxygen, nitrogen and sulphur",
+                "Homologous series",
+                "Structural and stereoisomerism",
+                "Trivial and IUPAC nomenclature",
+                "Homolytic and heterolytic covalent bond fission",
+                "Free radicals, carbocations and carbanions",
+                "Stability of carbocations and free radicals",
+                "Electrophiles and nucleophiles",
+                "Electronic displacement in a covalent bond",
+                "Inductive effect",
+                "Electromeric effect",
+                "Resonance",
+                "Hyperconjugation",
+                "Common organic reactions: substitution, addition, elimination and rearrangement"
+              ]
+            },
+            {
+              "unit_number": 15,
+              "title": "Hydrocarbons",
+              "topics": [
+                "Classification, isomerism and IUPAC nomenclature of hydrocarbons",
+                "General methods of preparation, properties and reactions",
+                "Alkanes",
+                "Conformations of alkanes: Sawhorse and Newman projections of ethane",
+                "Mechanism of halogenation of alkanes",
+                "Alkenes",
+                "Geometrical isomerism",
+                "Mechanism of electrophilic addition",
+                "Addition of hydrogen, halogens, water and hydrogen halides",
+                "Markovnikov's rule and peroxide effect",
+                "Ozonolysis",
+                "Polymerization",
+                "Alkynes and their acidic character",
+                "Addition of hydrogen, halogens, water and hydrogen halides to alkynes",
+                "Polymerization of alkynes",
+                "Aromatic hydrocarbons",
+                "Nomenclature",
+                "Benzene structure and aromaticity",
+                "Mechanism of electrophilic substitution",
+                "Halogenation and nitration",
+                "Friedel-Crafts alkylation and acylation",
+                "Directive influence of functional groups in monosubstituted benzene"
+              ]
+            },
+            {
+              "unit_number": 16,
+              "title": "Organic Compounds Containing Halogens",
+              "topics": [
+                "General methods of preparation, properties and reactions",
+                "Nature of the C-X bond",
+                "Mechanisms of substitution reactions",
+                "Uses and environmental effects of chloroform, iodoform, freons and DDT"
+              ]
+            },
+            {
+              "unit_number": 17,
+              "title": "Organic Compounds Containing Oxygen",
+              "topics": [
+                "General methods of preparation, properties, reactions and uses",
+                "Alcohols: identification of primary, secondary and tertiary alcohols",
+                "Mechanism of dehydration of alcohols",
+                "Phenols: acidic nature",
+                "Electrophilic substitution reactions of phenols: halogenation, nitration and sulphonation",
+                "Reimer-Tiemann reaction",
+                "Ethers: structure",
+                "Aldehydes and ketones: nature of carbonyl group",
+                "Nucleophilic addition to >C=O group",
+                "Relative reactivities of aldehydes and ketones",
+                "Nucleophilic addition of HCN, NH3 and its derivatives",
+                "Grignard reagent",
+                "Oxidation and reduction",
+                "Wolff-Kishner and Clemmensen reductions",
+                "Acidity of α-hydrogen",
+                "Aldol condensation",
+                "Cannizzaro reaction",
+                "Haloform reaction",
+                "Chemical tests to distinguish aldehydes and ketones",
+                "Carboxylic acids: acidic strength and factors affecting it"
+              ]
+            },
+            {
+              "unit_number": 18,
+              "title": "Organic Compounds Containing Nitrogen",
+              "topics": [
+                "General methods of preparation, properties, reactions and uses of nitrogen-containing organic compounds",
+                "Amines: nomenclature, classification and structure",
+                "Basic character of amines",
+                "Identification of primary, secondary and tertiary amines",
+                "Basic character of primary, secondary and tertiary amines",
+                "Diazonium salts and their importance in synthetic organic chemistry"
+              ]
+            },
+            {
+              "unit_number": 19,
+              "title": "Biomolecules",
+              "topics": [
+                "General introduction and importance of biomolecules",
+                "Carbohydrates: classification",
+                "Aldoses and ketoses",
+                "Monosaccharides: glucose and fructose",
+                "Constituent monosaccharides of sucrose, lactose and maltose",
+                "Proteins: elementary idea of α-amino acids, peptide bond and polypeptides",
+                "Primary, secondary, tertiary and quaternary structure of proteins (qualitative idea only)",
+                "Denaturation of proteins",
+                "Enzymes",
+                "Vitamins: classification and functions",
+                "Nucleic acids: chemical constitution of DNA and RNA",
+                "Biological functions of nucleic acids",
+                "Hormones: general introduction"
+              ]
+            },
+            {
+              "unit_number": 20,
+              "title": "Principles Related to Practical Chemistry",
+              "topics": [
+                "Detection of extra elements (nitrogen, sulphur and halogens) in organic compounds",
+                "Detection of hydroxyl (alcoholic and phenolic), carbonyl (aldehyde and ketone), carboxyl and amino functional groups",
+                "Chemistry involved in preparation of inorganic compounds: Mohr's salt and potash alum",
+                "Chemistry involved in preparation of organic compounds: acetanilide, p-nitroacetanilide, aniline yellow and iodoform",
+                "Chemistry involved in titrimetric exercises: acids, bases and use of indicators",
+                "Oxalic acid versus KMnO4 titration",
+                "Mohr's salt versus KMnO4 titration",
+                "Chemical principles in qualitative salt analysis",
+                "Cations: Pb2+, Cu2+, Al3+, Fe3+, Zn2+, Ni2+, Ca2+, Ba2+, Mg2+ and NH4+",
+                "Anions: carbonate (CO3 2-), sulphide (S2-), sulphate (SO4 2-), nitrate (NO3-), nitrite (NO2-), chloride (Cl-), bromide (Br-) and iodide (I-); insoluble salts excluded",
+                "Enthalpy of solution of CuSO4",
+                "Enthalpy of neutralization of a strong acid and a strong base",
+                "Preparation of lyophilic and lyophobic sols",
+                "Kinetic study of the reaction of iodide ions with hydrogen peroxide at room temperature"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "biology",
+      "name": "Biology",
+      "unit_count": 10,
+      "source_pages": "15-18",
+      "units": [
+        {
+          "unit_number": 1,
+          "title": "Diversity in Living World",
+          "topics": [
+            "What is living?",
+            "Biodiversity",
+            "Need for classification",
+            "Taxonomy and systematics",
+            "Concept of species and taxonomical hierarchy",
+            "Binomial nomenclature",
+            "Five-kingdom classification",
+            "Salient features and classification of Monera, Protista and Fungi into major groups",
+            "Lichens",
+            "Viruses and viroids",
+            "Salient features and classification of plants into Algae, Bryophytes, Pteridophytes and Gymnosperms",
+            "Three to five salient and distinguishing features and at least two examples of each plant category",
+            "Salient features and classification of animals: non-chordates up to phylum level and chordates up to class level",
+            "Three to five salient features and at least two examples for animal categories"
+          ]
+        },
+        {
+          "unit_number": 2,
+          "title": "Structural Organisation in Animals and Plants",
+          "topics": [
+            "Morphology and modifications",
+            "Tissues",
+            "Anatomy and functions of parts of flowering plants",
+            "Root",
+            "Stem",
+            "Leaf",
+            "Inflorescence: cymose and racemose",
+            "Flower",
+            "Fruit",
+            "Seed",
+            "Plant families: Malvaceae, Cruciferae, Leguminosae, Compositae and Graminae",
+            "Animal tissues",
+            "Morphology, anatomy and functions of digestive, circulatory, respiratory, nervous and reproductive systems in an insect (frog) (brief account only)"
+          ]
+        },
+        {
+          "unit_number": 3,
+          "title": "Cell Structure and Function",
+          "topics": [
+            "Cell theory and cell as the basic unit of life",
+            "Structure of prokaryotic and eukaryotic cells",
+            "Plant cell and animal cell",
+            "Cell envelope, cell membrane and cell wall",
+            "Cell organelles: structure and function",
+            "Endomembrane system: endoplasmic reticulum, Golgi bodies, lysosomes and vacuoles",
+            "Mitochondria",
+            "Ribosomes",
+            "Plastids",
+            "Microbodies",
+            "Cytoskeleton",
+            "Cilia",
+            "Flagella",
+            "Centrioles",
+            "Ultrastructure and function of cilia, flagella and centrioles",
+            "Nucleus: nuclear membrane, chromatin and nucleolus",
+            "Chemical constituents of living cells",
+            "Biomolecules: structure and function of proteins, carbohydrates, lipids and nucleic acids",
+            "Enzymes: types, properties, enzyme action, classification and nomenclature",
+            "Cell division",
+            "Cell cycle",
+            "Mitosis and meiosis and their significance"
+          ]
+        },
+        {
+          "unit_number": 4,
+          "title": "Plant Physiology",
+          "topics": [
+            "Photosynthesis as a means of autotrophic nutrition",
+            "Site of photosynthesis",
+            "Pigments involved in photosynthesis (elementary idea)",
+            "Photochemical and biosynthetic phases of photosynthesis",
+            "Cyclic and non-cyclic photophosphorylation",
+            "Chemiosmotic hypothesis",
+            "Photorespiration",
+            "C3 and C4 pathways",
+            "Factors affecting photosynthesis",
+            "Respiration",
+            "Exchange of gases",
+            "Cellular respiration: glycolysis, anaerobic fermentation, TCA cycle and aerobic electron transport system",
+            "Energy relations and number of ATP molecules generated",
+            "Amphibolic pathways",
+            "Respiratory quotient",
+            "Plant growth and development",
+            "Seed germination",
+            "Phases of plant growth and plant growth rate",
+            "Conditions of growth",
+            "Differentiation, dedifferentiation and redifferentiation",
+            "Sequence of developmental processes in a plant cell",
+            "Growth regulators: auxin, gibberellin, cytokinin, ethylene and ABA"
+          ]
+        },
+        {
+          "unit_number": 5,
+          "title": "Human Physiology",
+          "topics": [
+            "Breathing and respiration",
+            "Respiratory organs in animals (recall only)",
+            "Human respiratory system",
+            "Mechanism and regulation of breathing in humans",
+            "Exchange and transport of gases",
+            "Regulation of respiration",
+            "Respiratory volumes",
+            "Respiratory disorders: asthma, emphysema and occupational respiratory disorders",
+            "Body fluids and circulation",
+            "Composition of blood",
+            "Blood groups",
+            "Coagulation of blood",
+            "Composition and function of lymph",
+            "Human circulatory system",
+            "Structure of human heart and blood vessels",
+            "Cardiac cycle",
+            "Cardiac output",
+            "ECG",
+            "Double circulation",
+            "Regulation of cardiac activity",
+            "Circulatory disorders: hypertension, coronary artery disease, angina pectoris and heart failure",
+            "Excretory products and their elimination",
+            "Modes of excretion: ammonotelism, ureotelism and uricotelism",
+            "Human excretory system: structure and function",
+            "Urine formation",
+            "Osmoregulation",
+            "Regulation of kidney function: renin-angiotensin, atrial natriuretic factor, ADH and diabetes insipidus",
+            "Role of other organs in excretion",
+            "Excretory disorders: uraemia, renal failure, renal calculi and nephritis",
+            "Dialysis and artificial kidney",
+            "Locomotion and movement",
+            "Types of movement: ciliary, flagellar and muscular",
+            "Skeletal muscle: contractile proteins and muscle contraction",
+            "Skeletal system and its functions",
+            "Joints",
+            "Muscular and skeletal disorders: myasthenia gravis, tetany, muscular dystrophy, arthritis, osteoporosis and gout",
+            "Neural control and coordination",
+            "Neuron and nerves",
+            "Human nervous system: central, peripheral and visceral nervous systems",
+            "Generation and conduction of nerve impulse",
+            "Chemical coordination and regulation",
+            "Endocrine glands and hormones",
+            "Human endocrine system: hypothalamus, pituitary, pineal, thyroid, parathyroid, adrenal, pancreas and gonads",
+            "Mechanism of hormone action (elementary idea)",
+            "Hormones as messengers and regulators",
+            "Hypoactivity and hyperactivity and related disorders: dwarfism, acromegaly, cretinism, goitre, exophthalmic goitre, diabetes and Addison's disease",
+            "Diseases and disorders listed in this unit are to be dealt with briefly"
+          ]
+        },
+        {
+          "unit_number": 6,
+          "title": "Reproduction",
+          "topics": [
+            "Sexual reproduction in flowering plants",
+            "Flower structure",
+            "Development of male and female gametophytes",
+            "Pollination: types, agencies and examples",
+            "Outbreeding devices",
+            "Pollen-pistil interaction",
+            "Double fertilization",
+            "Post-fertilization events",
+            "Development of endosperm and embryo",
+            "Development of seed and formation of fruit",
+            "Special modes: apomixis, parthenocarpy and polyembryony",
+            "Significance of seed and fruit formation",
+            "Human reproduction",
+            "Male and female reproductive systems",
+            "Microscopic anatomy of testis and ovary",
+            "Gametogenesis: spermatogenesis and oogenesis",
+            "Menstrual cycle",
+            "Fertilisation",
+            "Embryo development up to blastocyst formation",
+            "Implantation",
+            "Pregnancy and placenta formation (elementary idea)",
+            "Parturition (elementary idea)",
+            "Lactation (elementary idea)",
+            "Reproductive health",
+            "Need for reproductive health and prevention of sexually transmitted diseases",
+            "Birth control: need and methods",
+            "Contraception",
+            "Medical termination of pregnancy (MTP)",
+            "Amniocentesis",
+            "Infertility and assisted reproductive technologies: IVF, ZIFT and GIFT (elementary idea for general awareness)"
+          ]
+        },
+        {
+          "unit_number": 7,
+          "title": "Genetics and Evolution",
+          "topics": [
+            "Heredity and variation",
+            "Mendelian inheritance",
+            "Deviations from Mendelism: incomplete dominance, codominance, multiple alleles and inheritance of blood groups",
+            "Pleiotropy",
+            "Elementary idea of polygenic inheritance",
+            "Chromosome theory of inheritance",
+            "Chromosomes and genes",
+            "Sex determination in humans, birds and honey bee",
+            "Linkage and crossing over",
+            "Sex-linked inheritance: haemophilia and colour blindness",
+            "Mendelian disorder in humans: thalassemia",
+            "Chromosomal disorders in humans: Down's syndrome, Turner's syndrome and Klinefelter's syndrome",
+            "Molecular basis of inheritance",
+            "Search for genetic material and DNA as genetic material",
+            "Structure of DNA and RNA",
+            "DNA packaging",
+            "DNA replication",
+            "Central dogma",
+            "Transcription",
+            "Genetic code",
+            "Translation",
+            "Gene expression and regulation: Lac operon",
+            "Genome and Human Genome Project",
+            "DNA fingerprinting",
+            "Protein biosynthesis",
+            "Evolution",
+            "Origin of life",
+            "Biological evolution and evidence from palaeontology, comparative anatomy, embryology and molecular evidence",
+            "Darwin's contribution",
+            "Modern synthetic theory of evolution",
+            "Mechanisms of evolution: variation (mutation and recombination) and natural selection with examples",
+            "Types of natural selection",
+            "Gene flow and genetic drift",
+            "Hardy-Weinberg principle",
+            "Adaptive radiation",
+            "Human evolution"
+          ]
+        },
+        {
+          "unit_number": 8,
+          "title": "Biology and Human Welfare",
+          "topics": [
+            "Health and disease",
+            "Pathogens and parasites causing human diseases",
+            "Malaria",
+            "Filariasis",
+            "Ascariasis",
+            "Typhoid",
+            "Pneumonia",
+            "Common cold",
+            "Amoebiasis",
+            "Ringworm",
+            "Dengue",
+            "Chikungunya",
+            "Basic concepts of immunology",
+            "Vaccines",
+            "Cancer",
+            "HIV and AIDS",
+            "Adolescence",
+            "Drug and alcohol abuse",
+            "Tobacco abuse",
+            "Microbes in human welfare",
+            "Microbes in household food processing",
+            "Industrial production",
+            "Sewage treatment",
+            "Energy generation",
+            "Biocontrol agents and biofertilizers"
+          ]
+        },
+        {
+          "unit_number": 9,
+          "title": "Biotechnology and Its Applications",
+          "topics": [
+            "Principles and process of biotechnology",
+            "Genetic engineering (recombinant DNA technology)",
+            "Applications of biotechnology in health and agriculture",
+            "Human insulin and vaccine production",
+            "Gene therapy",
+            "Genetically modified organisms and Bt crops",
+            "Transgenic animals",
+            "Biosafety issues",
+            "Biopiracy and patents"
+          ]
+        },
+        {
+          "unit_number": 10,
+          "title": "Ecology and Environment",
+          "topics": [
+            "Organisms and environment",
+            "Population interactions: mutualism, competition, predation and parasitism",
+            "Population attributes: growth, birth rate, death rate and age distribution",
+            "Ecosystem: patterns and components",
+            "Productivity and decomposition",
+            "Energy flow",
+            "Pyramids of number, biomass and energy",
+            "Biodiversity and its conservation",
+            "Concept of biodiversity",
+            "Patterns of biodiversity",
+            "Importance of biodiversity",
+            "Loss of biodiversity",
+            "Biodiversity conservation",
+            "Hotspots",
+            "Endangered organisms",
+            "Extinction",
+            "Red Data Book",
+            "Biosphere reserves",
+            "National parks",
+            "Sanctuaries",
+            "Sacred groves"
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "subjects": [
+      {
+        "id": "physics",
+        "units": 20
+      },
+      {
+        "id": "chemistry",
+        "units": 20,
+        "sections": ["Physical Chemistry", "Inorganic Chemistry", "Organic Chemistry"]
+      },
+      {
+        "id": "biology",
+        "units": 10
+      }
+    ],
+    "total_units": 50
+  }
+}
