@@ -55,6 +55,7 @@ export interface ResourcesRepository {
     reviewerId: string,
     batchIds?: string[],
   ): Promise<ResourceRecord>;
+  deleteResource(resourceId: string): Promise<boolean>;
   getStudentActiveBatchIds(profileId: string): Promise<string[]>;
   enrollStudentInBatch(profileId: string, batchId: string): Promise<void>;
 }
@@ -352,6 +353,10 @@ export class InMemoryResourcesRepository implements ResourcesRepository {
     return updated;
   }
 
+  async deleteResource(resourceId: string): Promise<boolean> {
+    return this.resources.delete(resourceId);
+  }
+
   async getStudentActiveBatchIds(profileId: string): Promise<string[]> {
     return Array.from(this.studentBatches.get(profileId) || []);
   }
@@ -474,6 +479,12 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
     }
 
     return (await this.getResourceById(resourceId))!;
+  }
+
+  async deleteResource(resourceId: string): Promise<boolean> {
+    const { error } = await (this.client.from("resources") as any).delete().eq("id", resourceId);
+    if (error) throw new Error(error.message);
+    return true;
   }
 
   async getStudentActiveBatchIds(profileId: string): Promise<string[]> {

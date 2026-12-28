@@ -43,7 +43,18 @@ export class AssessmentStateError extends Error {
   }
 }
 
+export class AssessmentDeadlineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AssessmentDeadlineError";
+  }
+}
+
+const SUBMISSION_GRACE_WINDOW_MS = 30_000;
+
 export class AssessmentsService {
+  private readonly inFlightSubmissions = new Map<string, Promise<AssessmentResultDto>>();
+
   constructor(
     private readonly repository: AssessmentsRepository = getAssessmentsRepository(),
     private readonly questionBankRepo: QuestionAuthoringRepository = getQuestionAuthoringRepository(),
@@ -142,6 +153,24 @@ export class AssessmentsService {
     };
   }
 
+  async deleteAssessment(
+    user: AuthenticatedUser,
+    assessmentId: string,
+  ): Promise<{ deleted: true }> {
+    const allowedRoles = ["FACULTY", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"];
+    if (!allowedRoles.includes(user.role)) {
+      throw new AssessmentForbiddenError("Only faculty and administrators can delete assessments.");
+    }
+
+    const existing = await this.repository.getAssessmentById(assessmentId);
+    if (!existing) {
+      throw new AssessmentNotFoundError(`Assessment not found: ${assessmentId}`);
+    }
+
+    await this.repository.deleteAssessment(assessmentId);
+    return { deleted: true };
+  }
+
   async listAssessments(examTrack?: ExamTrackCode): Promise<AssessmentSummaryDto[]> {
     const items = await this.repository.listAssessments(examTrack);
     return items.map((a) => {
@@ -174,7 +203,53 @@ export class AssessmentsService {
       throw new AssessmentNotFoundError(`Assessment not found: ${assessmentId}`);
     }
 
-    const attempt = await this.repository.createAttempt(userId, assessment, nowMs);
+    const active = await this.repository.findActiveAttempt(userId, assessmentId, nowMs);
+    const attempt = active || (await this.repository.createAttempt(userId, assessment, nowMs));
+
+    return this.toAttemptDto(attempt, assessment);
+  }
+
+  async getAttempt(userId: string, attemptId: string): Promise<AssessmentAttemptDto> {
+    const attempt = await this.repository.getAttemptById(attemptId);
+    if (!attempt) {
+      throw new AssessmentNotFoundError(`Attempt not found: ${attemptId}`);
+    }
+    if (attempt.profileId !== userId) {
+      throw new AssessmentForbiddenError("Access denied: Attempt belongs to another student.");
+    }
+
+    const assessment = await this.repository.getAssessmentById(attempt.assessmentId);
+    if (!assessment) {
+      throw new AssessmentNotFoundError(`Assessment not found: ${attempt.assessmentId}`);
+    }
+
+    return this.toAttemptDto(attempt, assessment);
+  }
+
+  private toAttemptDto(
+    attempt: {
+      id: string;
+      startedAt: string;
+      serverDeadlineAt: string;
+      answers: Map<string, AttemptAnswerRecord>;
+    },
+    assessment: {
+      id: string;
+      title: string;
+      examTrack: ExamTrackCode;
+      examYear: number;
+      optionCount: 4 | 5;
+      durationMinutes: number;
+      questions: SeedQuestion[];
+    },
+  ): AssessmentAttemptDto {
+    const savedAnswers: NonNullable<AssessmentAttemptDto["savedAnswers"]> = {};
+    for (const [qVerId, rec] of attempt.answers.entries()) {
+      savedAnswers[qVerId] = {
+        selectedOptionIds: [...rec.selectedOptionIds],
+        isMarkedForReview: rec.isMarkedForReview,
+      };
+    }
 
     // Strip correctOptionIds & explanation completely during active attempt!
     return {
@@ -202,6 +277,7 @@ export class AssessmentsService {
           text: o.text,
         })),
       })),
+      ...(Object.keys(savedAnswers).length > 0 ? { savedAnswers } : {}),
     };
   }
 
@@ -250,6 +326,29 @@ export class AssessmentsService {
     attemptId: string,
     nowMs = Date.now(),
   ): Promise<AssessmentResultDto> {
+    const existingPromise = this.inFlightSubmissions.get(attemptId);
+    if (existingPromise) {
+      const attempt = await this.repository.getAttemptById(attemptId);
+      if (attempt && attempt.profileId !== userId) {
+        throw new AssessmentForbiddenError("Access denied: Attempt belongs to another student.");
+      }
+      return existingPromise;
+    }
+
+    const work = this.executeSubmitAttempt(userId, attemptId, nowMs);
+    this.inFlightSubmissions.set(attemptId, work);
+    try {
+      return await work;
+    } finally {
+      this.inFlightSubmissions.delete(attemptId);
+    }
+  }
+
+  private async executeSubmitAttempt(
+    userId: string,
+    attemptId: string,
+    nowMs: number,
+  ): Promise<AssessmentResultDto> {
     const attempt = await this.repository.getAttemptById(attemptId);
     if (!attempt) {
       throw new AssessmentNotFoundError(`Attempt not found: ${attemptId}`);
@@ -261,6 +360,13 @@ export class AssessmentsService {
     // Idempotent duplicate submission protection
     if (attempt.result && attempt.status !== "IN_PROGRESS") {
       return attempt.result;
+    }
+
+    const deadlineMs = new Date(attempt.serverDeadlineAt).getTime();
+    if (nowMs > deadlineMs + SUBMISSION_GRACE_WINDOW_MS) {
+      throw new AssessmentDeadlineError(
+        "Server deadline grace period exceeded; manual submission rejected.",
+      );
     }
 
     const assessment = await this.repository.getAssessmentById(attempt.assessmentId);

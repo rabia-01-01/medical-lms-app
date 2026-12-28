@@ -15,5 +15,5 @@ export interface UserProfileDto {
   fullName: string | null;
   activeTracks: ExamTrackCode[];
   activeInstitutionId: string | null;
-  role: 'STUDENT' | 'FACULTY' | 'INSTITUTE_ADMIN' | 'PLATFORM_ADMIN';
+  role: 'STUDENT' | 'FACULTY' | 'CONSULTANT_AGENT' | 'INSTITUTE_ADMIN' | 'PLATFORM_ADMIN';
 }

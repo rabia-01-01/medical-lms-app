@@ -6,6 +6,7 @@ import {
   getAIQuestionProvider,
 } from "../../infrastructure/ai";
 import { AIDraftsRepository, InMemoryAIDraftsRepository } from "./ai-drafts.repository";
+import { getQuestionAuthoringRepository } from "./question-authoring.repository";
 
 export interface AuthContext {
   userId: string;
@@ -54,9 +55,9 @@ export class AIDraftsService {
   async generateQuestions(input: GenerateDraftsInput, auth: AuthContext) {
     this.assertAuthorizedCreator(auth);
 
-    // Enforce batch size limits (1 to 10 questions per batch)
-    if (input.count < 1 || input.count > 10) {
-      throw new Error("Question generation count must be between 1 and 10 questions per request.");
+    // Enforce batch size limits (1 to 50 questions per batch)
+    if (input.count < 1 || input.count > 50) {
+      throw new Error("Question generation count must be between 1 and 50 questions per request.");
     }
 
     // Tenant boundary: If institute faculty, scope to their institution
@@ -101,23 +102,45 @@ export class AIDraftsService {
     let batchResult: GeneratedQuestionBatch;
 
     try {
-      const draftRequest: QuestionDraftRequest = {
-        examCode: input.examCode,
-        examVersionId: input.examVersionId,
-        sectionId: input.sectionId,
-        syllabusNodeId: input.syllabusNodeId,
-        subject: input.subject,
-        topic: input.topic,
-        subtopic: input.subtopic,
-        difficulty: input.difficulty,
-        count: input.count,
-        languageCode: input.languageCode || "en",
-        referenceMaterial: input.referenceMaterial,
-        examYear: input.examYear,
-      };
+      const chunkSize = 10;
+      const combinedQuestions: GeneratedQuestionBatch["questions"] = [];
+      let totalLatency = 0;
+      let usedProvider = this.aiProvider.providerName;
+      let usedModel = "llama-3.3-70b-versatile";
 
-      // 2. Invoke Swappable AI Provider (Groq / Mock)
-      batchResult = await this.aiProvider.generateDraftQuestions(draftRequest);
+      let remaining = input.count;
+      while (remaining > 0) {
+        const currentChunk = Math.min(chunkSize, remaining);
+        const draftRequest: QuestionDraftRequest = {
+          examCode: input.examCode,
+          examVersionId: input.examVersionId,
+          sectionId: input.sectionId,
+          syllabusNodeId: input.syllabusNodeId,
+          subject: input.subject,
+          topic: input.topic,
+          subtopic: input.subtopic,
+          difficulty: input.difficulty,
+          count: currentChunk,
+          languageCode: input.languageCode || "en",
+          referenceMaterial: input.referenceMaterial,
+          examYear: input.examYear,
+        };
+
+        const chunkResult = await this.aiProvider.generateDraftQuestions(draftRequest);
+        combinedQuestions.push(...chunkResult.questions);
+        totalLatency += chunkResult.latencyMs;
+        usedProvider = chunkResult.provider;
+        usedModel = chunkResult.model;
+        remaining -= currentChunk;
+      }
+
+      batchResult = {
+        questions: combinedQuestions,
+        provider: usedProvider,
+        model: usedModel,
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+        latencyMs: totalLatency,
+      };
 
       // 3. Persist each generated question as DRAFT with Human-in-the-Loop review entry
       const savedDrafts = [];
@@ -255,6 +278,105 @@ export class AIDraftsService {
       );
       return { success: true, reviewId: input.reviewId, status: "REJECTED" };
     }
+  }
+
+  async bulkReviewDrafts(
+    input: {
+      reviewIds: string[];
+      decision: "APPROVE" | "REJECT";
+      publishApproved?: boolean;
+      comments?: string;
+    },
+    auth: AuthContext,
+  ) {
+    this.assertAuthorizedCreator(auth);
+    let processed = 0;
+    let publishedCount = 0;
+
+    for (const reviewId of input.reviewIds) {
+      const review = await this.repository.getReviewById(reviewId);
+      if (!review || review.review_status !== "PENDING") continue;
+      await this.reviewDraft(
+        {
+          reviewId,
+          decision: input.decision,
+          comments: input.comments,
+        },
+        auth,
+      );
+      processed++;
+
+      if (input.decision === "APPROVE") {
+        const draftPayload = review.draft_payload as {
+          questionText?: string;
+          difficulty?: "EASY" | "MEDIUM" | "HARD";
+          subject?: string;
+          topic?: string;
+          options?: Array<{
+            optionKey: "A" | "B" | "C" | "D" | "E";
+            optionText: string;
+            isCorrect: boolean;
+          }>;
+          correctOptionKey?: "A" | "B" | "C" | "D" | "E";
+          explanation?: string;
+          sourceReference?: string;
+        } | null;
+
+        if (input.publishApproved && review.published_question_version_id) {
+          await this.repository.updateQuestionVersion(review.published_question_version_id, {
+            review_status: "PUBLISHED",
+            reviewed_by: auth.userId,
+            approved_at: new Date().toISOString(),
+          });
+          publishedCount++;
+        }
+
+        if (draftPayload?.questionText && draftPayload.options && draftPayload.correctOptionKey) {
+          const isImat =
+            draftPayload.options.length === 5 ||
+            draftPayload.options.some((o) => o.optionKey === "E");
+          const examTrack = isImat ? "IMAT" : "NEET_UG";
+          const job = await this.repository.getJobById(review.generation_job_id);
+          const meta = (job?.input_metadata || {}) as {
+            examCode?: "NEET_UG" | "IMAT";
+            syllabusNodeId?: string;
+          };
+          const resolvedTrack = meta.examCode || examTrack;
+          const qBankRepo = getQuestionAuthoringRepository();
+          const created = await qBankRepo.createQuestionWithVersion({
+            contentScope: auth.role === "PLATFORM_ADMIN" ? "PLATFORM" : "INSTITUTION",
+            institutionId:
+              auth.role === "PLATFORM_ADMIN" ? null : auth.institutionId || "inst-apex-medical",
+            examTrack: resolvedTrack,
+            examVersionId: resolvedTrack === "IMAT" ? "ver-imat-2026" : "ver-neet-2026",
+            sectionCode: resolvedTrack === "IMAT" ? "IMAT_BIO" : "NEET_BIOLOGY",
+            syllabusNodeId: meta.syllabusNodeId || null,
+            syllabusNodeTitle: draftPayload.topic || null,
+            questionType: "SINGLE_SELECT_MCQ",
+            questionText: draftPayload.questionText,
+            difficulty: draftPayload.difficulty || "MEDIUM",
+            options: draftPayload.options.map((o) => ({
+              optionKey: o.optionKey,
+              optionText: o.optionText,
+            })),
+            correctOptionKey: draftPayload.correctOptionKey,
+            explanation: draftPayload.explanation || "Approved AI draft explanation.",
+            sourceReference: draftPayload.sourceReference || "Groq AI Reviewed",
+            diagramDataUrl: null,
+            diagramAltText: null,
+            createdBy: auth.userId,
+          });
+          await qBankRepo.updateVersionReviewStatus(
+            created.version.id,
+            input.publishApproved ? "PUBLISHED" : "APPROVED",
+            auth.userId,
+            input.comments ?? null,
+          );
+        }
+      }
+    }
+
+    return { success: true, processed, publishedCount };
   }
 
   /**

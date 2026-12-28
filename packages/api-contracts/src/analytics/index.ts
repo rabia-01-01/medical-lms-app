@@ -78,3 +78,16 @@ export interface StudentAnalyticsReportDto {
   strengths: string[];
   focusAreas: string[];
 }
+
+export interface CohortAnalyticsSummaryDto {
+  examTrack: ExamTrackCode;
+  generatedAt: string;
+  totalStudentsEvaluated: number;
+  totalSubmittedAttempts: number;
+  cohortAveragePercentage: number;
+  cohortAverageAccuracyPercentage: number;
+  highestRawScore: number;
+  maxScaleScore: number;
+  sectionHealth: SectionPerformanceDto[];
+  topWeakTopics: TopicMasteryDto[];
+}

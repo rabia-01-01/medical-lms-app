@@ -2,10 +2,11 @@ import React from "react";
 import { useAuth } from "../../shared/context/AuthContext";
 import { NEET_SYLLABUS_PACKAGE, IMAT_SYLLABUS_PACKAGE } from "./syllabusData";
 import { SubjectCurriculumViewer } from "./SubjectCurriculumViewer";
+import { StudentProgressTrackerPanel } from "./StudentProgressTrackerPanel";
 import { BookOpen, ShieldCheck, FileCheck } from "lucide-react";
 
 export const CurriculumPage: React.FC = () => {
-  const { activeTrack } = useAuth();
+  const { activeTrack, canUploadResources } = useAuth();
   const isNeet = activeTrack === "NEET_UG";
   const syllabusPackage = isNeet ? NEET_SYLLABUS_PACKAGE : IMAT_SYLLABUS_PACKAGE;
 
@@ -26,6 +27,8 @@ export const CurriculumPage: React.FC = () => {
 
       {/* Interactive Subject, Unit/Section, and Topic Explorer */}
       <SubjectCurriculumViewer syllabusPackage={syllabusPackage} />
+
+      {canUploadResources && <StudentProgressTrackerPanel examTrack={activeTrack || "NEET_UG"} />}
 
       <div className="bg-slate-100 rounded-xl p-4 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
         <div className="flex items-center gap-2">

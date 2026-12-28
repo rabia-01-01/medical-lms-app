@@ -175,22 +175,50 @@ export const AIQuestionGeneratorModal: React.FC<AIQuestionGeneratorModalProps> =
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-1">
-              <span>Question Count</span>
-              <span className="text-emerald-700 font-black">{count} Questions</span>
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+              <span>No. of Questions Needed (1–50)</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={count}
+                  onChange={(e) => {
+                    const n = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+                    setCount(n);
+                  }}
+                  aria-label="Number of questions needed"
+                  className="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-center text-emerald-700"
+                />
+                <span className="text-emerald-700 font-black">Questions</span>
+              </div>
             </div>
             <input
               type="range"
               min={1}
-              max={10}
+              max={50}
               value={count}
               onChange={(e) => setCount(Number(e.target.value))}
               className="w-full accent-emerald-600"
             />
-            <div className="flex justify-between text-[10px] text-slate-400">
-              <span>1</span>
-              <span>5</span>
-              <span>10 (max per batch)</span>
+            <div className="flex items-center justify-between mt-1.5">
+              <div className="flex items-center gap-1.5">
+                {[5, 10, 25, 50].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCount(preset)}
+                    className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                      count === preset
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {preset} Qs
+                  </button>
+                ))}
+              </div>
+              <span className="text-[10px] text-slate-400">Up to 50 per batch</span>
             </div>
           </div>
 

@@ -66,6 +66,19 @@ export class AIDraftsController {
     }
   };
 
+  bulkDecideReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const auth = this.extractAuth(req);
+      const result = await this.draftsService.bulkReviewDrafts(req.body, auth);
+      res.json({
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      this.handleError(res, err, next);
+    }
+  };
+
   private handleError(res: Response, err: unknown, next: NextFunction): void {
     if (err instanceof Error) {
       if (err.message.startsWith("Access Denied") || err.message.startsWith("Access denied")) {

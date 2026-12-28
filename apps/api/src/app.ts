@@ -9,6 +9,9 @@ import { createAssessmentsRouter } from "./domains/assessments";
 import { createLearningRouter } from "./domains/learning";
 import { createResourcesRouter } from "./domains/resources";
 import { createAnalyticsRouter } from "./domains/analytics";
+import { createBatchesRouter } from "./domains/tenancy";
+import { createCommunicationRouter } from "./domains/communication";
+import { createGrowthRouter } from "./domains/platform";
 
 export function createApp(): Express {
   const app = express();
@@ -17,12 +20,31 @@ export function createApp(): Express {
   app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
   app.use(express.json({ limit: "20mb" }));
 
-  // System Health
+  // System Health & Readiness
   app.get("/health", (_req: Request, res: Response) => {
     res.json({
       status: "ok",
       service: "MedPrep-api",
       environment: env.NODE_ENV,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get("/ready", (_req: Request, res: Response) => {
+    const memory = process.memoryUsage();
+    res.status(200).json({
+      status: "ready",
+      service: "MedPrep-api",
+      environment: env.NODE_ENV,
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryMb: {
+        rss: Math.round(memory.rss / (1024 * 1024)),
+        heapUsed: Math.round(memory.heapUsed / (1024 * 1024)),
+      },
+      checks: {
+        process: "ok",
+        apiRouter: "ok",
+      },
       timestamp: new Date().toISOString(),
     });
   });
@@ -36,6 +58,9 @@ export function createApp(): Express {
   app.use("/api/v1/learning", createLearningRouter());
   app.use("/api/v1/resources", createResourcesRouter());
   app.use("/api/v1/analytics", createAnalyticsRouter());
+  app.use("/api/v1/batches", createBatchesRouter());
+  app.use("/api/v1/communication", createCommunicationRouter());
+  app.use("/api/v1/growth", createGrowthRouter());
 
   // Phase 3: Question Bank Governance & AI Content Bank Routes
   app.use("/api/v1", createQuestionBankRouter());

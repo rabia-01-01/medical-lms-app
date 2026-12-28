@@ -3,7 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../shared/context/AuthContext";
 import { apiClient } from "../../shared/api/client";
-import { SectionRadarChart, ScoreTrendChart } from "./AnalyticsCharts";
+import {
+  SectionRadarChart,
+  SectionMasteryBarChart,
+  ResponseDonutChart,
+  ScoreTrendChart,
+} from "./AnalyticsCharts";
 import {
   BarChart3,
   TrendingUp,
@@ -18,6 +23,9 @@ import {
   Compass,
   Layers,
   Clock,
+  Bot,
+  Users,
+  Download,
 } from "lucide-react";
 
 export const AnalyticsPage: React.FC = () => {
@@ -35,6 +43,31 @@ export const AnalyticsPage: React.FC = () => {
     queryKey: ["analytics", track],
     queryFn: () => apiClient.getAnalyticsOverview(track),
   });
+
+  const { data: cohortSummary } = useQuery({
+    queryKey: ["analytics-cohort", track],
+    queryFn: () => apiClient.getCohortAnalytics(track),
+    enabled: canUploadResources,
+  });
+
+  const handleExportCsv = () => {
+    if (!report) return;
+    const header =
+      "Assessment,Submitted At,Raw Score,Max Score,Percentage,Accuracy %,Correct,Incorrect,Skipped\n";
+    const rows = report.scoreHistory
+      .map(
+        (r) =>
+          `"${r.assessmentTitle.replace(/"/g, '""')}","${r.submittedAt}",${r.rawScore},${r.maxPossibleScore},${r.percentage},${r.accuracyPercentage},${r.correctCount},${r.incorrectCount},${r.unansweredCount}`,
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `medprep-${track.toLowerCase()}-analytics.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const priorityBadge = (priority: "HIGH" | "MEDIUM" | "LOW") => {
     switch (priority) {
@@ -114,6 +147,16 @@ export const AnalyticsPage: React.FC = () => {
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               Raw NEET &amp; IMAT Scores Strictly Segregated
             </div>
+
+            {report && report.totalAttempts > 0 && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800"
+              >
+                <Download className="h-3.5 w-3.5" /> Export CSV
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -238,7 +281,7 @@ export const AnalyticsPage: React.FC = () => {
 
           {/* Score Benchmarking + Radar & Progression */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Radar Chart */}
+            {/* Radar + Focus Legend */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
               <div>
                 <h2 className="text-base font-black text-slate-900">Section Accuracy Radar</h2>
@@ -256,7 +299,7 @@ export const AnalyticsPage: React.FC = () => {
                   </div>
                 )}
                 {report.focusAreas.length > 0 && (
-                  <div className="text-amber-800">
+                  <div className="text-rose-700">
                     <strong>Needs Focus:</strong> {report.focusAreas.join(", ")}
                   </div>
                 )}
@@ -310,6 +353,38 @@ export const AnalyticsPage: React.FC = () => {
               </div>
 
               <ScoreTrendChart history={report.scoreHistory} isNeet={isNeet} />
+            </div>
+          </div>
+
+          {/* Visual Focus & Accuracy Breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+              <div>
+                <h2 className="text-base font-black text-slate-900">
+                  Focus Priority Chart (Weakest to Strongest)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Red bars show subjects below 45% accuracy that need immediate revision first
+                </p>
+              </div>
+              <SectionMasteryBarChart sections={report.sectionBreakdown} />
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <h2 className="text-base font-black text-slate-900">Answer Outcome Mix</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Proportion of correct, wrong, and skipped questions
+                </p>
+              </div>
+              <ResponseDonutChart
+                correct={report.totalCorrect}
+                incorrect={report.totalIncorrect}
+                unanswered={report.totalUnanswered}
+              />
+              <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 text-center">
+                Aim to cut incorrect guesses to protect negative marking.
+              </div>
             </div>
           </div>
 
@@ -420,17 +495,60 @@ export const AnalyticsPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">{item.recommendation}</p>
-                  <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 pt-1">
-                    <span>Accuracy: {item.accuracyPercentage}%</span>
-                    <span>&bull;</span>
-                    <span>
-                      {item.correctCount}✓ / {item.incorrectCount}✗ / {item.unansweredCount}—
-                    </span>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+                      <span>Accuracy: {item.accuracyPercentage}%</span>
+                      <span>&bull;</span>
+                      <span>
+                        {item.correctCount}✓ / {item.incorrectCount}✗ / {item.unansweredCount}—
+                      </span>
+                    </div>
+                    <Link
+                      to={`/tutor?topic=${encodeURIComponent(item.topicTitle)}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline"
+                    >
+                      <Bot className="h-3.5 w-3.5" /> Ask AI Tutor
+                    </Link>
                   </div>
                 </div>
               ))}
             </div>
           </div>
+
+          {canUploadResources && cohortSummary && (
+            <div className="bg-white rounded-2xl border border-purple-200 p-6 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <Users className="h-4 w-4 text-purple-700" />
+                  Institutional Cohort Summary ({cohortSummary.examTrack})
+                </h2>
+                <span className="text-xs font-bold text-purple-800 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
+                  {cohortSummary.totalStudentsEvaluated} Learners Evaluated &bull;{" "}
+                  {cohortSummary.totalSubmittedAttempts} Attempts
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-slate-500 font-bold">Cohort Average Score</div>
+                  <div className="text-xl font-black text-slate-900 mt-0.5">
+                    {cohortSummary.cohortAveragePercentage}%
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-slate-500 font-bold">Cohort Accuracy</div>
+                  <div className="text-xl font-black text-emerald-700 mt-0.5">
+                    {cohortSummary.cohortAverageAccuracyPercentage}%
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-slate-500 font-bold">Highest Raw Score</div>
+                  <div className="text-xl font-black text-slate-900 mt-0.5">
+                    {cohortSummary.highestRawScore} / {cohortSummary.maxScaleScore}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Completed Assessments History Table */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">

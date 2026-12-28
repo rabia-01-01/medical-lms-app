@@ -24,20 +24,24 @@ function inferMimeType(file: File): string {
 
 interface UploadResourceModalProps {
   defaultTrack: ExamTrackCode;
+  defaultNodeId?: string;
+  defaultNodeTitle?: string;
   onSuccess: (created: ResourceMetadataDto) => void;
   onClose: () => void;
 }
 
 export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
   defaultTrack,
+  defaultNodeId = "",
+  defaultNodeTitle = "",
   onSuccess,
   onClose,
 }) => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [examTrack, setExamTrack] = useState<ExamTrackCode>(defaultTrack);
-  const [resourceType, setResourceType] = useState<ResourceType>("PDF");
-  const [selectedUnitId, setSelectedUnitId] = useState("");
+  const [resourceType, setResourceType] = useState<ResourceType>(defaultNodeId ? "NOTE" : "PDF");
+  const [selectedUnitId, setSelectedUnitId] = useState(defaultNodeId);
   const [readingContent, setReadingContent] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(true);
 
@@ -52,7 +56,13 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
 
   const syllabusPkg = examTrack === "NEET_UG" ? NEET_SYLLABUS_PACKAGE : IMAT_SYLLABUS_PACKAGE;
   const availableUnits = syllabusPkg.subjects.flatMap((s) =>
-    s.units.map((u) => ({ id: u.id, label: `${s.shortName} — ${u.title}` })),
+    s.units.flatMap((u) => [
+      { id: u.id, label: `Chapter: ${s.shortName} — ${u.title}` },
+      ...u.topics.map((t) => ({
+        id: t.id,
+        label: `Topic: ${s.shortName} — ${u.title} -> ${t.name}`,
+      })),
+    ]),
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -136,7 +146,7 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
         examVersionId: examTrack === "IMAT" ? "ver-imat-2026" : "ver-neet-2026",
         examTrackCode: examTrack,
         syllabusNodeId: selectedUnitId || null,
-        syllabusNodeTitle: matchedUnit ? matchedUnit.label : null,
+        syllabusNodeTitle: matchedUnit ? matchedUnit.label : defaultNodeTitle || null,
         contentScope: "PLATFORM",
         readingContent: readingContent.trim() || null,
         fileName: fileName || `${title.trim().toLowerCase().replace(/\s+/g, "-")}.pdf`,
@@ -262,7 +272,7 @@ export const UploadResourceModal: React.FC<UploadResourceModalProps> = ({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Map to Syllabus Unit (Optional)
+              Map to Chapter / Topic (Optional)
             </label>
             <select
               value={selectedUnitId}

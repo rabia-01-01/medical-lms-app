@@ -118,7 +118,7 @@ export const AIDraftGenerateInputSchema = z.object({
   topic: z.string().trim().min(1),
   subtopic: z.string().trim().optional(),
   difficulty: DifficultyLevelEnum,
-  count: z.number().int().min(1).max(10).default(2),
+  count: z.number().int().min(1).max(50).default(2),
   languageCode: z.string().default('en'),
   referenceMaterial: z.string().optional(),
   examYear: z.number().int().optional(),
@@ -181,6 +181,34 @@ export interface QuestionContainerDto {
   createdBy: string;
   createdAt: string;
 }
+
+export const BulkQuestionAuthoringSchema = z.object({
+  questions: z.array(QuestionAuthoringInputSchema).min(1).max(50),
+  publishCount: z.number().int().min(0).max(50).optional(),
+});
+export type BulkQuestionAuthoringInput = z.infer<typeof BulkQuestionAuthoringSchema>;
+
+export interface BulkQuestionAuthoringResultDto {
+  createdCount: number;
+  publishedCount: number;
+  draftCount: number;
+  items: QuestionContainerDto[];
+}
+
+export const BulkQuestionVersionReviewSchema = z.object({
+  versionIds: z.array(z.string().min(1)).min(1).max(50),
+  decision: z.enum(['SUBMIT_FOR_REVIEW', 'APPROVE', 'REJECT', 'PUBLISH']),
+  comments: z.string().max(1000).optional(),
+});
+export type BulkQuestionVersionReviewInput = z.infer<typeof BulkQuestionVersionReviewSchema>;
+
+export const BulkAIReviewDecisionSchema = z.object({
+  reviewIds: z.array(z.string().min(1)).min(1).max(50),
+  decision: z.enum(['APPROVE', 'REJECT']),
+  publishApproved: z.boolean().optional().default(false),
+  comments: z.string().max(1000).optional(),
+});
+export type BulkAIReviewDecisionInput = z.infer<typeof BulkAIReviewDecisionSchema>;
 
 export interface AIDraftReviewItemDto {
   id: string;

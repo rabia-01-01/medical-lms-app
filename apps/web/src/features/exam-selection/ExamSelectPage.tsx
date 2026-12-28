@@ -46,7 +46,7 @@ export const ExamSelectPage: React.FC = () => {
             Choose Your Medical Entrance Track
           </h1>
           <p className="mt-3 max-w-2xl mx-auto text-base text-slate-600">
-            MedPrep provides dedicated syllabus taxonomies, exam-engine blueprints, and scoring
+            Sultanat-e-Italia Medica provides dedicated syllabus taxonomies, exam-engine blueprints, and scoring
             logic strictly conforming to official regulatory mandates.
           </p>
         </div>

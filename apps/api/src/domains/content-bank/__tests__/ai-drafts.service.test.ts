@@ -81,14 +81,14 @@ describe("AIDraftsService (Domain Service)", () => {
       }
     });
 
-    it("rejects batch count less than 1 or greater than 10", async () => {
+    it("rejects batch count less than 1 or greater than 50", async () => {
       await expect(
         service.generateQuestions({ ...validNeetInput, count: 0 }, facultyAuth),
-      ).rejects.toThrow(/Question generation count must be between 1 and 10/);
+      ).rejects.toThrow(/Question generation count must be between 1 and 50/);
 
       await expect(
-        service.generateQuestions({ ...validNeetInput, count: 11 }, facultyAuth),
-      ).rejects.toThrow(/Question generation count must be between 1 and 10/);
+        service.generateQuestions({ ...validNeetInput, count: 51 }, facultyAuth),
+      ).rejects.toThrow(/Question generation count must be between 1 and 50/);
     });
   });
 

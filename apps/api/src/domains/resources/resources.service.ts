@@ -233,6 +233,28 @@ export class ResourcesService {
     return this.toDto(updated);
   }
 
+  async deleteResource(user: AuthenticatedUser, resourceId: string): Promise<{ deleted: true }> {
+    if (user.role === "STUDENT") {
+      throw new ResourceForbiddenError("Students cannot delete learning resources.");
+    }
+
+    const existing = await this.repository.getResourceById(resourceId);
+    if (!existing) {
+      throw new ResourceNotFoundError(`Resource not found: ${resourceId}`);
+    }
+
+    if (
+      user.role !== "PLATFORM_ADMIN" &&
+      existing.institution_id &&
+      existing.institution_id !== user.institutionId
+    ) {
+      throw new ResourceForbiddenError("Cannot delete resources belonging to another institution.");
+    }
+
+    await this.repository.deleteResource(resourceId);
+    return { deleted: true };
+  }
+
   verifySignedUrlAccess(
     storagePath: string,
     expiresEpochSeconds: number,

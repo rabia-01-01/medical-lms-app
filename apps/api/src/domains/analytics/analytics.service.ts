@@ -1,6 +1,7 @@
 import type {
   AssessmentResultDto,
   AttemptTrendPointDto,
+  CohortAnalyticsSummaryDto,
   ExamTrackCode,
   MasteryLevel,
   RevisionPriority,
@@ -368,5 +369,29 @@ export class AnalyticsService {
       .map((a) => a.result as AssessmentResultDto);
 
     return computeStudentAnalyticsReport(profileId, examTrack, userResults, peerResults);
+  }
+
+  async getCohortSummary(examTrack: ExamTrackCode): Promise<CohortAnalyticsSummaryDto> {
+    const allTrackAttempts = await this.assessmentsRepo.listFinalizedAttemptsByTrack(examTrack);
+    const finalized = allTrackAttempts.filter((a) => Boolean(a.result));
+    const uniqueStudents = new Set(finalized.map((a) => a.profileId));
+    const results = finalized.map((a) => a.result as AssessmentResultDto);
+    const aggregated = computeStudentAnalyticsReport("COHORT", examTrack, results, []);
+    const highestRawScore = results.length > 0 ? Math.max(...results.map((r) => r.rawScore)) : 0;
+
+    return {
+      examTrack,
+      generatedAt: aggregated.generatedAt,
+      totalStudentsEvaluated: uniqueStudents.size,
+      totalSubmittedAttempts: results.length,
+      cohortAveragePercentage: aggregated.overallScorePercentage,
+      cohortAverageAccuracyPercentage: aggregated.overallAccuracyPercentage,
+      highestRawScore: Number(highestRawScore.toFixed(2)),
+      maxScaleScore: aggregated.benchmark.maxScaleScore,
+      sectionHealth: aggregated.sectionBreakdown,
+      topWeakTopics: aggregated.revisionIntelligence
+        .filter((t) => t.priority !== "LOW")
+        .slice(0, 6),
+    };
   }
 }

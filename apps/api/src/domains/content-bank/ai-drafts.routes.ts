@@ -15,7 +15,7 @@ const generateDraftsSchema = z.object({
   topic: z.string().trim().min(1, "topic is required"),
   subtopic: z.string().trim().optional(),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
-  count: z.number().int().min(1).max(10).default(1),
+  count: z.number().int().min(1).max(50).default(1),
   languageCode: z.string().default("en"),
   referenceMaterial: z.string().optional(),
   examYear: z.number().int().optional(),
@@ -30,6 +30,13 @@ const reviewDecisionSchema = z.object({
       explanation: z.string().min(20).optional(),
     })
     .optional(),
+});
+
+const bulkReviewDecisionSchema = z.object({
+  reviewIds: z.array(z.string().min(1)).min(1).max(50),
+  decision: z.enum(["APPROVE", "REJECT"]),
+  publishApproved: z.boolean().optional().default(false),
+  comments: z.string().optional(),
 });
 
 function validateBody(schema: z.ZodSchema) {
@@ -100,6 +107,13 @@ export function createAIDraftsRouter(
     "/reviews/:reviewId/decide",
     validateBody(reviewDecisionSchema),
     controller.decideReview,
+  );
+
+  // Faculty bulk review/publish endpoint (up to 50 drafts at once)
+  router.post(
+    "/reviews/bulk-decide",
+    validateBody(bulkReviewDecisionSchema),
+    controller.bulkDecideReviews,
   );
 
   return router;

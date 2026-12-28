@@ -27,6 +27,11 @@ export function createResourcesRouter(service?: ResourcesService): Router {
     requireRoles(["FACULTY", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"]),
     controller.publishResource,
   );
+  router.delete(
+    "/:resourceId",
+    requireRoles(["FACULTY", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"]),
+    controller.deleteResource,
+  );
 
   return router;
 }

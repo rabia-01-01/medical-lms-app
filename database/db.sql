@@ -603,9 +603,18 @@ CREATE TABLE IF NOT EXISTS public.question_versions (
 );
 
 -- Connect current_version_id foreign key
-ALTER TABLE public.questions
-    ADD CONSTRAINT fk_question_current_version
-    FOREIGN KEY (current_version_id) REFERENCES public.question_versions(id) ON DELETE SET NULL;
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'fk_question_current_version'
+          AND conrelid = 'public.questions'::regclass
+    ) THEN
+        ALTER TABLE public.questions
+            ADD CONSTRAINT fk_question_current_version
+            FOREIGN KEY (current_version_id)
+            REFERENCES public.question_versions(id) ON DELETE SET NULL;
+    END IF;
+END $$;
 
 -- 7.3 Question Options (Options 4 for NEET, 5 for IMAT)
 CREATE TABLE IF NOT EXISTS public.question_options (
@@ -1247,15 +1256,18 @@ ALTER TABLE public.document_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- 13.1 Profiles RLS
+DROP POLICY IF EXISTS "Profiles: Users read own profile or staff view" ON public.profiles;
 CREATE POLICY "Profiles: Users read own profile or staff view"
     ON public.profiles FOR SELECT
     USING (id = auth.uid() OR public.is_platform_admin());
 
+DROP POLICY IF EXISTS "Profiles: Users update own profile" ON public.profiles;
 CREATE POLICY "Profiles: Users update own profile"
     ON public.profiles FOR UPDATE
     USING (id = auth.uid());
 
 -- 13.2 Institution Memberships RLS
+DROP POLICY IF EXISTS "Memberships: Read own or institute admins view" ON public.institution_memberships;
 CREATE POLICY "Memberships: Read own or institute admins view"
     ON public.institution_memberships FOR SELECT
     USING (
@@ -1263,29 +1275,35 @@ CREATE POLICY "Memberships: Read own or institute admins view"
         OR public.is_institute_admin(institution_id)
     );
 
+DROP POLICY IF EXISTS "Memberships: Institute Admins manage memberships" ON public.institution_memberships;
 CREATE POLICY "Memberships: Institute Admins manage memberships"
     ON public.institution_memberships FOR ALL
     USING (public.is_institute_admin(institution_id));
 
 -- 13.3 Public Exam Tracks & Curriculums
+DROP POLICY IF EXISTS "ExamTracks: Authenticated read active tracks" ON public.exam_tracks;
 CREATE POLICY "ExamTracks: Authenticated read active tracks"
     ON public.exam_tracks FOR SELECT
     USING (status = 'ACTIVE' OR public.is_platform_admin());
 
+DROP POLICY IF EXISTS "ExamVersions: Read published versions" ON public.exam_versions;
 CREATE POLICY "ExamVersions: Read published versions"
     ON public.exam_versions FOR SELECT
     USING (status = 'PUBLISHED' OR public.is_platform_admin());
 
+DROP POLICY IF EXISTS "SyllabusNodes: Read published syllabus nodes" ON public.syllabus_nodes;
 CREATE POLICY "SyllabusNodes: Read published syllabus nodes"
     ON public.syllabus_nodes FOR SELECT
     USING (is_active = true OR public.is_platform_admin());
 
 -- 13.4 Question Answer Keys Isolation (STRICT NON-STUDENT ACCESS)
+DROP POLICY IF EXISTS "AnswerKeys: Non-students and service role only" ON public.question_answer_keys;
 CREATE POLICY "AnswerKeys: Non-students and service role only"
     ON public.question_answer_keys FOR SELECT
     USING (public.is_platform_admin());
 
 -- 13.5 Assessment Attempts & Answers Isolation
+DROP POLICY IF EXISTS "Attempts: Students manage own attempts" ON public.assessment_attempts;
 CREATE POLICY "Attempts: Students manage own attempts"
     ON public.assessment_attempts FOR SELECT
     USING (
@@ -1293,10 +1311,12 @@ CREATE POLICY "Attempts: Students manage own attempts"
         OR (institution_id IS NOT NULL AND public.is_faculty(institution_id))
     );
 
+DROP POLICY IF EXISTS "Attempts: Students start attempts" ON public.assessment_attempts;
 CREATE POLICY "Attempts: Students start attempts"
     ON public.assessment_attempts FOR INSERT
     WITH CHECK (profile_id = auth.uid());
 
+DROP POLICY IF EXISTS "Answers: Students read and update own answers while in progress" ON public.attempt_answers;
 CREATE POLICY "Answers: Students read and update own answers while in progress"
     ON public.attempt_answers FOR ALL
     USING (
@@ -1309,6 +1329,7 @@ CREATE POLICY "Answers: Students read and update own answers while in progress"
     );
 
 -- 13.6 Score Results
+DROP POLICY IF EXISTS "ScoreResults: Read released results" ON public.score_results;
 CREATE POLICY "ScoreResults: Read released results"
     ON public.score_results FOR SELECT
     USING (
@@ -1323,6 +1344,7 @@ CREATE POLICY "ScoreResults: Read released results"
     );
 
 -- 13.7 Student Progress
+DROP POLICY IF EXISTS "Progress: Read and write own progress" ON public.student_topic_progress;
 CREATE POLICY "Progress: Read and write own progress"
     ON public.student_topic_progress FOR ALL
     USING (profile_id = auth.uid());
@@ -1340,6 +1362,7 @@ VALUES
 ON CONFLICT (id) DO UPDATE SET
     public = false;
 
+DROP POLICY IF EXISTS "Storage: Authenticated read authorized resources" ON storage.objects;
 CREATE POLICY "Storage: Authenticated read authorized resources"
     ON storage.objects FOR SELECT
     USING (
@@ -1347,6 +1370,7 @@ CREATE POLICY "Storage: Authenticated read authorized resources"
         AND auth.role() = 'authenticated'
     );
 
+DROP POLICY IF EXISTS "Storage: Authenticated upload verification documents" ON storage.objects;
 CREATE POLICY "Storage: Authenticated upload verification documents"
     ON storage.objects FOR INSERT
     WITH CHECK (
@@ -1502,10 +1526,11 @@ BEGIN
     END IF;
 
     -- Lookup duration, exam track, and attempt limits
-    SELECT av.duration_seconds, av.attempt_limit, a.exam_track_id
+    SELECT av.duration_seconds, av.attempt_limit, exv.exam_track_id
     INTO v_duration_seconds, v_attempt_limit, v_exam_track_id
     FROM public.assessment_versions av
     JOIN public.assessments a ON av.assessment_id = a.id
+    JOIN public.exam_versions exv ON a.exam_version_id = exv.id
     WHERE av.id = p_assessment_version_id
       AND av.status = 'PUBLISHED';
 
@@ -1528,7 +1553,7 @@ BEGIN
         SELECT 1 FROM public.learner_exam_access
         WHERE profile_id = p_profile_id
           AND exam_track_id = v_exam_track_id
-          AND is_active = TRUE
+          AND status = 'ACTIVE'
     ) INTO v_has_access;
 
     IF NOT v_has_access THEN
@@ -1661,7 +1686,8 @@ BEGIN
     FROM public.assessment_attempts a
     JOIN public.assessment_versions av ON a.assessment_version_id = av.id
     JOIN public.assessments asm ON av.assessment_id = asm.id
-    JOIN public.exam_tracks t ON asm.exam_track_id = t.id
+    JOIN public.exam_versions exv ON asm.exam_version_id = exv.id
+    JOIN public.exam_tracks t ON exv.exam_track_id = t.id
     WHERE a.id = p_attempt_id
     FOR UPDATE;
 
@@ -1669,7 +1695,7 @@ BEGIN
         RAISE EXCEPTION 'Attempt not found.';
     END IF;
 
-    IF v_attempt.status IN ('SUBMITTED', 'EVALUATED') THEN
+    IF v_attempt.status IN ('SCORED', 'RESULT_RELEASED') THEN
         SELECT id INTO v_score_result_id FROM public.score_results WHERE attempt_id = p_attempt_id;
         RETURN v_score_result_id;
     END IF;
@@ -1693,7 +1719,7 @@ BEGIN
             aq.id as assessment_question_id,
             aq.section_id,
             sec.name as section_name,
-            sec.code as section_code,
+            sec.name as section_code,
             aq.question_version_id,
             aa.selected_option_id,
             aa.answer_status,
@@ -1714,7 +1740,7 @@ BEGIN
         v_is_correct := FALSE;
 
         -- CASE A: Question Dropped / Invalid (NEET-UG NTA Rule: Full marks to all candidates)
-        IF (v_adj.id IS NOT NULL AND v_adj.adjudication_type = 'INVALID_OR_DROPPED') OR v_ans.resolution_type = 'INVALID_OR_DROPPED' THEN
+        IF (v_adj.id IS NOT NULL AND v_adj.adjudication_type = 'DROPPED_FULL_CREDIT') OR v_ans.resolution_type = 'DROPPED_FULL_CREDIT' THEN
             v_marks := v_correct_marks;
             v_is_correct := TRUE;
             v_correct_count := v_correct_count + 1;
@@ -1773,7 +1799,7 @@ BEGIN
     -- 4. Aggregate Section Breakdown
     FOR v_sec_record IN
         SELECT 
-            sec.code as section_code,
+            sec.name as section_code,
             sec.name as section_name,
             COUNT(aq.id) as total_questions,
             COUNT(aa.id) FILTER (WHERE aa.evaluated_is_correct = TRUE) as correct_count,
@@ -1784,7 +1810,7 @@ BEGIN
         JOIN public.assessment_questions aq ON aq.section_id = sec.id
         LEFT JOIN public.attempt_answers aa ON aa.attempt_id = p_attempt_id AND aa.assessment_question_id = aq.id
         WHERE sec.assessment_version_id = v_attempt.assessment_version_id
-        GROUP BY sec.code, sec.name
+        GROUP BY sec.name
     LOOP
         v_section_breakdown := v_section_breakdown || jsonb_build_object(
             v_sec_record.section_code,
@@ -1826,9 +1852,9 @@ BEGIN
     )
     RETURNING id INTO v_score_result_id;
 
-    -- 6. Finalize Attempt Status
+    -- 6. Finalize Attempt Status (SCORED is the declared attempt_status value)
     UPDATE public.assessment_attempts
-    SET status = 'EVALUATED',
+    SET status = 'SCORED',
         submitted_at = COALESCE(submitted_at, timezone('utc', now())),
         finalized_at = timezone('utc', now())
     WHERE id = p_attempt_id;
@@ -1870,8 +1896,9 @@ JOIN public.assessment_attempts a ON a.profile_id = p.id
 JOIN public.score_results sr ON sr.attempt_id = a.id
 JOIN public.assessment_versions av ON a.assessment_version_id = av.id
 JOIN public.assessments asm ON av.assessment_id = asm.id
-JOIN public.exam_tracks t ON asm.exam_track_id = t.id
-WHERE a.status = 'EVALUATED'
+JOIN public.exam_versions exv ON asm.exam_version_id = exv.id
+JOIN public.exam_tracks t ON exv.exam_track_id = t.id
+WHERE a.status IN ('SCORED', 'RESULT_RELEASED')
 GROUP BY p.id, p.full_name, t.code, t.display_name;
 
 -- 17.2 View: Student Subject & Section Mastery Radar
@@ -1879,7 +1906,7 @@ CREATE OR REPLACE VIEW public.view_student_subject_accuracy AS
 SELECT 
     a.profile_id,
     t.code as exam_track_code,
-    sec.code as section_code,
+    sec.name as section_code,
     sec.name as section_name,
     COUNT(aq.id) as questions_attempted,
     COUNT(aa.id) FILTER (WHERE aa.evaluated_is_correct = TRUE) as correct_count,
@@ -1897,12 +1924,13 @@ SELECT
 FROM public.assessment_attempts a
 JOIN public.assessment_versions av ON a.assessment_version_id = av.id
 JOIN public.assessments asm ON av.assessment_id = asm.id
-JOIN public.exam_tracks t ON asm.exam_track_id = t.id
+JOIN public.exam_versions exv ON asm.exam_version_id = exv.id
+JOIN public.exam_tracks t ON exv.exam_track_id = t.id
 JOIN public.assessment_questions aq ON aq.assessment_version_id = av.id
 JOIN public.assessment_sections sec ON aq.section_id = sec.id
 LEFT JOIN public.attempt_answers aa ON aa.attempt_id = a.id AND aa.assessment_question_id = aq.id
-WHERE a.status = 'EVALUATED'
-GROUP BY a.profile_id, t.code, sec.code, sec.name;
+WHERE a.status IN ('SCORED', 'RESULT_RELEASED')
+GROUP BY a.profile_id, t.code, sec.name;
 
 -- 17.3 View: Topic-Level Revision Recommendations (Section 4.15 Safeguards)
 CREATE OR REPLACE VIEW public.view_topic_revision_recommendations AS
@@ -1925,11 +1953,12 @@ SELECT
 FROM public.assessment_attempts a
 JOIN public.assessment_versions av ON a.assessment_version_id = av.id
 JOIN public.assessments asm ON av.assessment_id = asm.id
-JOIN public.exam_tracks t ON asm.exam_track_id = t.id
+JOIN public.exam_versions exv ON asm.exam_version_id = exv.id
+JOIN public.exam_tracks t ON exv.exam_track_id = t.id
 JOIN public.attempt_answers aa ON aa.attempt_id = a.id
 JOIN public.question_syllabus_mappings qsm ON aa.question_version_id = qsm.question_version_id
 JOIN public.syllabus_nodes sn ON qsm.syllabus_node_id = sn.id
-WHERE a.status = 'EVALUATED' AND aa.selected_option_id IS NOT NULL
+WHERE a.status IN ('SCORED', 'RESULT_RELEASED') AND aa.selected_option_id IS NOT NULL
 GROUP BY a.profile_id, t.code, sn.id, sn.name
 HAVING COUNT(aa.id) >= 5;
 
@@ -1970,13 +1999,13 @@ CREATE OR REPLACE VIEW public.view_faculty_question_review_queue AS
 SELECT 
     qv.id as question_version_id,
     q.id as question_id,
-    q.code as question_code,
+    q.id::text as question_code, -- questions table has no code column; expose stable UUID identifier
     t.code as exam_track_code,
     sec.name as section_name,
     qv.version_number,
     qv.question_type,
     qv.difficulty,
-    qv.stem,
+    qv.question_text as stem,
     qv.review_status,
     creator.full_name as created_by_name,
     qv.created_at,
@@ -2044,11 +2073,11 @@ ORDER BY qv.created_at ASC;
 -- SELECT 
 --     aq.id as assessment_question_id,
 --     aq.question_order,
---     sec.code as section_code,
+--     sec.name as section_code,
 --     sec.name as section_name,
 --     qv.id as question_version_id,
 --     qv.question_type,
---     qv.stem,
+--     qv.question_text as stem,
 --     (
 --         SELECT jsonb_agg(
 --             jsonb_build_object(

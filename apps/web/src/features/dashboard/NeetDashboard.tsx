@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../shared/context/AuthContext";
 import { NEET_SYLLABUS_PACKAGE } from "../curriculum/syllabusData";
 import { SubjectCurriculumViewer } from "../curriculum/SubjectCurriculumViewer";
+import { StudentProgressTrackerPanel } from "../curriculum/StudentProgressTrackerPanel";
 import {
   Activity,
   Calendar,
@@ -15,8 +16,10 @@ import {
 } from "lucide-react";
 
 export const NeetDashboard: React.FC = () => {
-  const { user, activeExamAccess, availableTracks, setActiveTrack } = useAuth();
+  const { user, userRole, canUploadResources, activeExamAccess, availableTracks, setActiveTrack } =
+    useAuth();
   const isDualTrackUser = availableTracks.length > 1;
+  const isStaff = canUploadResources;
 
   return (
     <div className="space-y-6">
@@ -111,7 +114,35 @@ export const NeetDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Official Syllabus Units & Interactive Topic Explorer */}
+      {/* Faculty/Admin Student Progress Tracker replaces self-study tracker */}
+      {isStaff && <StudentProgressTrackerPanel examTrack="NEET_UG" />}
+
+      {userRole === "CONSULTANT_AGENT" && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-xs font-black uppercase tracking-wider text-amber-800">
+              Consultant Agent Referral Portal
+            </div>
+            <div className="text-sm font-black text-slate-900 mt-1">
+              Share your Referral Reference:{" "}
+              <span className="font-mono text-emerald-700">{user?.referralCode || "APEX2026"}</span>
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Direct aspirants to{" "}
+              <code>{`/growth?ref=${encodeURIComponent(user?.referralCode || "APEX2026")}`}</code>{" "}
+              to unlock referral discounts at checkout.
+            </p>
+          </div>
+          <Link
+            to={`/growth?ref=${encodeURIComponent(user?.referralCode || "APEX2026")}`}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+          >
+            Open Plans &amp; Offers &rarr;
+          </Link>
+        </div>
+      )}
+
+      {/* Official Syllabus Units & Interactive Material/Topic Explorer */}
       <SubjectCurriculumViewer syllabusPackage={NEET_SYLLABUS_PACKAGE} />
 
       {/* NEET Action Grid */}

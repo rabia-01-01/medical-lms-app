@@ -11,6 +11,7 @@ import { apiClient } from "../../shared/api/client";
 import { NEET_SYLLABUS_PACKAGE, IMAT_SYLLABUS_PACKAGE } from "../curriculum/syllabusData";
 import { AIQuestionGeneratorModal } from "./AIQuestionGeneratorModal";
 import { AIFacultyReviewQueue } from "./AIFacultyReviewQueue";
+import { BulkQuestionComposer } from "./BulkQuestionComposer";
 import {
   Sparkles,
   PlusCircle,
@@ -34,7 +35,12 @@ const IMAT_SECTIONS = ["IMAT_READING", "IMAT_LOGIC", "IMAT_BIO", "IMAT_CHEM", "I
 export const QuestionAuthoringPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("BANK");
+  const [authorMode, setAuthorMode] = useState<"SINGLE" | "BULK">("SINGLE");
   const [trackFilter, setTrackFilter] = useState<ExamTrackCode | "ALL">("ALL");
+  const [questionLimit, setQuestionLimit] = useState<string>("");
+  const [selectedVersionIds, setSelectedVersionIds] = useState<string[]>([]);
+  const [bulkPublishTarget, setBulkPublishTarget] = useState<number>(10);
+  const [isBulkPublishing, setIsBulkPublishing] = useState(false);
   const [showAIGenerator, setShowAIGenerator] = useState(false);
   const [showCreateAssessment, setShowCreateAssessment] = useState(false);
 
@@ -84,6 +90,7 @@ export const QuestionAuthoringPage: React.FC = () => {
   const [assmtTitle, setAssmtTitle] = useState("");
   const [assmtType, setAssmtType] = useState<AssessmentType>("TOPIC_PRACTICE");
   const [assmtDuration, setAssmtDuration] = useState(20);
+  const [assmtNeededCount, setAssmtNeededCount] = useState<number>(5);
   const [selectedQuestionVersionIds, setSelectedQuestionVersionIds] = useState<string[]>([]);
   const [isCreatingAssmt, setIsCreatingAssmt] = useState(false);
   const [assmtError, setAssmtError] = useState<string | null>(null);
@@ -218,6 +225,41 @@ export const QuestionAuthoringPage: React.FC = () => {
     }
   };
 
+  const unpublishedDisplayed = displayedQuestionsList();
+  function displayedQuestionsList() {
+    const base =
+      questionLimit.trim() !== "" &&
+      Number.isFinite(Number(questionLimit)) &&
+      Number(questionLimit) > 0
+        ? questions.slice(0, Number(questionLimit))
+        : questions;
+    return base;
+  }
+
+  const handleBulkPublishSelected = async () => {
+    const targetIds = selectedVersionIds.slice(0, 50);
+    if (targetIds.length === 0) return;
+    setFormError(null);
+    setFormSuccess(null);
+    setIsBulkPublishing(true);
+    try {
+      await apiClient.bulkReviewQuestionVersions({
+        versionIds: targetIds,
+        decision: "PUBLISH",
+      });
+      setSelectedVersionIds([]);
+      queryClient.invalidateQueries({ queryKey: ["faculty-questions"] });
+      queryClient.invalidateQueries({ queryKey: ["assessments"] });
+      setFormSuccess(`Published ${targetIds.length} question(s) to live Assessments.`);
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : "Bulk publish failed.");
+    } finally {
+      setIsBulkPublishing(false);
+    }
+  };
+
+  const displayedQuestions = unpublishedDisplayed;
+
   const handleOpenCreateAssessment = () => {
     const defaultTrack = trackFilter === "ALL" ? "NEET_UG" : trackFilter;
     const pubIds = questions
@@ -226,6 +268,7 @@ export const QuestionAuthoringPage: React.FC = () => {
           q.currentVersion.examTrack === defaultTrack &&
           q.currentVersion.reviewStatus === "PUBLISHED",
       )
+      .slice(0, assmtNeededCount)
       .map((q) => q.currentVersion.id);
     setAssmtTrack(defaultTrack);
     setSelectedQuestionVersionIds(pubIds);
@@ -298,11 +341,23 @@ export const QuestionAuthoringPage: React.FC = () => {
               type="button"
               onClick={() => {
                 resetAuthorForm();
+                setAuthorMode("SINGLE");
                 setActiveTab("AUTHOR");
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-900 transition-colors"
             >
               <PlusCircle className="h-4 w-4" /> New Manual Question
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetAuthorForm();
+                setAuthorMode("BULK");
+                setActiveTab("AUTHOR");
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition-colors"
+            >
+              <Layers className="h-4 w-4" /> Bulk Add (Up to 50 Qs)
             </button>
             <button
               type="button"
@@ -367,39 +422,152 @@ export const QuestionAuthoringPage: React.FC = () => {
       {/* TAB 1: QUESTION BANK LIST */}
       {activeTab === "BANK" && (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 w-fit">
-            <Layers className="h-4 w-4 text-slate-400" />
-            {(["ALL", "NEET_UG", "IMAT"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTrackFilter(t)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold ${
-                  trackFilter === t
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 w-fit">
+              <Layers className="h-4 w-4 text-slate-400" />
+              {(["ALL", "NEET_UG", "IMAT"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTrackFilter(t)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                    trackFilter === t
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {t === "ALL" ? "All Tracks" : t}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200">
+              <label
+                htmlFor="qbank-count-input"
+                className="text-xs font-bold text-slate-700 whitespace-nowrap"
               >
-                {t === "ALL" ? "All Tracks" : t}
+                No. of Qs Needed:
+              </label>
+              <input
+                id="qbank-count-input"
+                type="number"
+                min={1}
+                max={500}
+                placeholder={`All (${questions.length})`}
+                value={questionLimit}
+                onChange={(e) => setQuestionLimit(e.target.value)}
+                className="w-24 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-900"
+              />
+              {questionLimit && (
+                <button
+                  type="button"
+                  onClick={() => setQuestionLimit("")}
+                  className="text-[11px] font-bold text-slate-500 hover:text-slate-900"
+                >
+                  All
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-black text-slate-800">
+                Selected: {selectedVersionIds.length}
+              </span>
+              <label
+                htmlFor="qbank-bulk-publish-count"
+                className="text-xs font-bold text-slate-700 ml-2"
+              >
+                Publish How Many:
+              </label>
+              <input
+                id="qbank-bulk-publish-count"
+                type="number"
+                min={1}
+                max={50}
+                value={bulkPublishTarget}
+                onChange={(e) =>
+                  setBulkPublishTarget(Math.max(1, Math.min(50, Number(e.target.value) || 1)))
+                }
+                className="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black text-center"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const unpublished = displayedQuestions
+                    .filter((q) => q.currentVersion.reviewStatus !== "PUBLISHED")
+                    .slice(0, bulkPublishTarget)
+                    .map((q) => q.currentVersion.id);
+                  setSelectedVersionIds(
+                    unpublished.length > 0
+                      ? unpublished
+                      : displayedQuestions
+                          .slice(0, Math.min(50, bulkPublishTarget))
+                          .map((q) => q.currentVersion.id),
+                  );
+                }}
+                className="px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800"
+              >
+                Select {bulkPublishTarget}
               </button>
-            ))}
+              {selectedVersionIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedVersionIds([])}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={isBulkPublishing || selectedVersionIds.length === 0}
+              onClick={handleBulkPublishSelected}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40"
+            >
+              <FileCheck className="h-3.5 w-3.5" />
+              {isBulkPublishing
+                ? "Publishing..."
+                : `Bulk Publish Selected (${selectedVersionIds.length})`}
+            </button>
           </div>
 
           {isLoading ? (
             <div className="h-40 bg-white rounded-2xl border border-slate-200 animate-pulse" />
           ) : (
             <div className="space-y-4">
-              {questions.map((q) => {
+              {displayedQuestions.map((q) => {
                 const v = q.currentVersion;
                 const isNeet = v.examTrack === "NEET_UG";
+                const isChecked = selectedVersionIds.includes(v.id);
 
                 return (
                   <div
                     key={q.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4"
+                    className={`bg-white rounded-2xl border p-6 shadow-xs space-y-4 ${
+                      isChecked ? "border-emerald-400 ring-1 ring-emerald-200" : "border-slate-200"
+                    }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                       <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            setSelectedVersionIds((prev) =>
+                              e.target.checked
+                                ? prev.length < 50
+                                  ? [...prev, v.id]
+                                  : prev
+                                : prev.filter((id) => id !== v.id),
+                            );
+                          }}
+                          aria-label={`Select question ${q.id}`}
+                          className="h-4 w-4 text-emerald-600 rounded cursor-pointer"
+                        />
                         <span
                           className={`px-2.5 py-0.5 rounded-md text-xs font-black border ${
                             isNeet
@@ -513,255 +681,303 @@ export const QuestionAuthoringPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: MANUAL QUESTION AUTHORING EDITOR */}
+      {/* TAB 2: MANUAL QUESTION AUTHORING EDITOR (SINGLE OR BULK UP TO 50) */}
       {activeTab === "AUTHOR" && (
-        <form
-          onSubmit={handleAuthorSubmit}
-          className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <h2 className="text-lg font-black text-slate-900">
-              {revisionQuestionId
-                ? "Author Immutable New Version Revision"
-                : "Manual Question Authoring Editor"}
-            </h2>
-            {revisionQuestionId && (
+        <div className="space-y-4">
+          {!revisionQuestionId && (
+            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200">
               <button
                 type="button"
-                onClick={resetAuthorForm}
-                className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                onClick={() => setAuthorMode("SINGLE")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
+                  authorMode === "SINGLE"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
               >
-                Switch to New Question
+                Single Question
               </button>
-            )}
-          </div>
-
-          {formError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {formError}
+              <button
+                type="button"
+                onClick={() => setAuthorMode("BULK")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
+                  authorMode === "BULK"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                Bulk Add (Up to 50 Qs)
+              </button>
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Examination Track
-              </label>
-              <select
-                value={examTrack}
-                onChange={(e) => handleTrackSwitch(e.target.value as ExamTrackCode)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
-              >
-                <option value="NEET_UG">NEET-UG (4 Options A–D)</option>
-                <option value="IMAT">IMAT (5 Options A–E)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Section</label>
-              <select
-                value={sectionCode}
-                onChange={(e) => setSectionCode(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
-              >
-                {sectionOptions.map((sec) => (
-                  <option key={sec} value={sec}>
-                    {sec}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Difficulty</label>
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
-              >
-                <option value="EASY">EASY</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HARD">HARD</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Syllabus Topic Tag (Connects to Analytics Revision Intelligence)
-            </label>
-            <select
-              value={syllabusNodeId}
-              onChange={(e) => setSyllabusNodeId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
-            >
-              <option value="">-- Section-Level General --</option>
-              {syllabusUnits.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.title}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Question Stem (Supports LaTeX notation e.g. \Delta G = \Delta H - T\Delta S) *
-            </label>
-            <textarea
-              rows={3}
-              required
-              minLength={10}
-              value={questionText}
-              onChange={(e) => setQuestionText(e.target.value)}
-              placeholder="Enter complete clinical or scientific question prompt..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+          {authorMode === "BULK" && !revisionQuestionId ? (
+            <BulkQuestionComposer
+              defaultTrack={trackFilter === "ALL" ? "NEET_UG" : trackFilter}
+              onSaved={(result) => {
+                queryClient.invalidateQueries({ queryKey: ["faculty-questions"] });
+                queryClient.invalidateQueries({ queryKey: ["assessments"] });
+                setFormSuccess(
+                  `Added ${result.createdCount} question(s): ${result.publishedCount} Published, ${result.draftCount} saved as Draft.`,
+                );
+                setActiveTab("BANK");
+              }}
+              onCancel={() => setActiveTab("BANK")}
             />
-          </div>
+          ) : (
+            <form
+              onSubmit={handleAuthorSubmit}
+              className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <h2 className="text-lg font-black text-slate-900">
+                  {revisionQuestionId
+                    ? "Author Immutable New Version Revision"
+                    : "Manual Question Authoring Editor"}
+                </h2>
+                {revisionQuestionId && (
+                  <button
+                    type="button"
+                    onClick={resetAuthorForm}
+                    className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                  >
+                    Switch to New Question
+                  </button>
+                )}
+              </div>
 
-          {/* Diagram Asset Uploader */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Diagram / Figure Asset (Optional)
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
-                <ImageIcon className="h-4 w-4 text-slate-500" />
-                Attach Diagram Image
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleDiagramUpload}
-                  className="sr-only"
-                />
-              </label>
-              {diagramDataUrl && (
-                <button
-                  type="button"
-                  onClick={() => setDiagramDataUrl(null)}
-                  className="text-xs font-bold text-red-600 hover:underline"
-                >
-                  Remove Diagram
-                </button>
+              {formError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  {formError}
+                </div>
               )}
-            </div>
-            {diagramDataUrl && (
-              <img
-                src={diagramDataUrl}
-                alt="Diagram preview"
-                className="mt-3 max-h-40 rounded-xl border border-slate-200 object-contain"
-              />
-            )}
-          </div>
 
-          {/* Options + Confidential Correct Answer Selector */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700">
-                Answer Options &amp; Confidential Key ({optionKeys.length} Required for {examTrack})
-              </label>
-              <span className="text-[11px] font-bold text-purple-700">
-                Select radio button for correct answer
-              </span>
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Examination Track
+                  </label>
+                  <select
+                    value={examTrack}
+                    onChange={(e) => handleTrackSwitch(e.target.value as ExamTrackCode)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                  >
+                    <option value="NEET_UG">NEET-UG (4 Options A–D)</option>
+                    <option value="IMAT">IMAT (5 Options A–E)</option>
+                  </select>
+                </div>
 
-            {optionKeys.map((key) => (
-              <div key={key} className="flex items-center gap-3">
-                <input
-                  type="radio"
-                  name="correctOptionKey"
-                  checked={correctOptionKey === key}
-                  onChange={() => setCorrectOptionKey(key)}
-                  aria-label={`Mark Option ${key} as correct`}
-                  className="h-4 w-4 text-emerald-600 cursor-pointer"
-                />
-                <span className="h-8 w-8 rounded-lg bg-slate-100 border border-slate-300 text-xs font-black flex items-center justify-center shrink-0">
-                  {key}
-                </span>
-                <input
-                  type="text"
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Section</label>
+                  <select
+                    value={sectionCode}
+                    onChange={(e) => setSectionCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    {sectionOptions.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Difficulty</label>
+                  <select
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                  >
+                    <option value="EASY">EASY</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HARD">HARD</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Syllabus Topic Tag (Connects to Analytics Revision Intelligence)
+                </label>
+                <select
+                  value={syllabusNodeId}
+                  onChange={(e) => setSyllabusNodeId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                >
+                  <option value="">-- Section-Level General --</option>
+                  {syllabusUnits.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Question Stem (Supports LaTeX notation e.g. \Delta G = \Delta H - T\Delta S) *
+                </label>
+                <textarea
+                  rows={3}
                   required
-                  value={optionTexts[key]}
-                  onChange={(e) => setOptionTexts((prev) => ({ ...prev, [key]: e.target.value }))}
-                  placeholder={`Enter Option ${key} text...`}
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                  minLength={10}
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                  placeholder="Enter complete clinical or scientific question prompt..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
-            ))}
-          </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Academic Explanation / Rationale *
-            </label>
-            <textarea
-              rows={3}
-              required
-              minLength={15}
-              value={explanation}
-              onChange={(e) => setExplanation(e.target.value)}
-              placeholder="Explain why the correct answer is right and why key distractors are incorrect..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+              {/* Diagram Asset Uploader */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Diagram / Figure Asset (Optional)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+                    <ImageIcon className="h-4 w-4 text-slate-500" />
+                    Attach Diagram Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleDiagramUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                  {diagramDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setDiagramDataUrl(null)}
+                      className="text-xs font-bold text-red-600 hover:underline"
+                    >
+                      Remove Diagram
+                    </button>
+                  )}
+                </div>
+                {diagramDataUrl && (
+                  <img
+                    src={diagramDataUrl}
+                    alt="Diagram preview"
+                    className="mt-3 max-h-40 rounded-xl border border-slate-200 object-contain"
+                  />
+                )}
+              </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Official Source Reference (Optional)
-            </label>
-            <input
-              type="text"
-              value={sourceReference}
-              onChange={(e) => setSourceReference(e.target.value)}
-              placeholder="e.g., NCERT Class 12 Biology Ch. 6 / MUR Decree 1005"
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-            />
-          </div>
+              {/* Options + Confidential Correct Answer Selector */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700">
+                    Answer Options &amp; Confidential Key ({optionKeys.length} Required for{" "}
+                    {examTrack})
+                  </label>
+                  <span className="text-[11px] font-bold text-purple-700">
+                    Select radio button for correct answer
+                  </span>
+                </div>
 
-          <label className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={publishImmediately}
-              onChange={(e) => setPublishImmediately(e.target.checked)}
-              className="h-4 w-4 text-emerald-600 rounded"
-            />
-            <div className="text-xs">
-              <span className="font-bold text-emerald-950 block">
-                Publish immediately to {examTrack} Assessments
-              </span>
-              <span className="text-[11px] text-emerald-800">
-                Uncheck to keep as DRAFT for internal faculty review before releasing to students.
-              </span>
-            </div>
-          </label>
+                {optionKeys.map((key) => (
+                  <div key={key} className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      name="correctOptionKey"
+                      checked={correctOptionKey === key}
+                      onChange={() => setCorrectOptionKey(key)}
+                      aria-label={`Mark Option ${key} as correct`}
+                      className="h-4 w-4 text-emerald-600 cursor-pointer"
+                    />
+                    <span className="h-8 w-8 rounded-lg bg-slate-100 border border-slate-300 text-xs font-black flex items-center justify-center shrink-0">
+                      {key}
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={optionTexts[key]}
+                      onChange={(e) =>
+                        setOptionTexts((prev) => ({ ...prev, [key]: e.target.value }))
+                      }
+                      placeholder={`Enter Option ${key} text...`}
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                ))}
+              </div>
 
-          <div className="pt-2 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("BANK")}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              {isSaving
-                ? "Saving..."
-                : revisionQuestionId
-                  ? publishImmediately
-                    ? "Save & Publish Revision"
-                    : "Save New Immutable Revision"
-                  : publishImmediately
-                    ? "Save & Publish to Assessments"
-                    : "Save Question (v1 Draft)"}
-            </button>
-          </div>
-        </form>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Academic Explanation / Rationale *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  minLength={15}
+                  value={explanation}
+                  onChange={(e) => setExplanation(e.target.value)}
+                  placeholder="Explain why the correct answer is right and why key distractors are incorrect..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Official Source Reference (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={sourceReference}
+                  onChange={(e) => setSourceReference(e.target.value)}
+                  placeholder="e.g., NCERT Class 12 Biology Ch. 6 / MUR Decree 1005"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={publishImmediately}
+                  onChange={(e) => setPublishImmediately(e.target.checked)}
+                  className="h-4 w-4 text-emerald-600 rounded"
+                />
+                <div className="text-xs">
+                  <span className="font-bold text-emerald-950 block">
+                    Publish immediately to {examTrack} Assessments
+                  </span>
+                  <span className="text-[11px] text-emerald-800">
+                    Uncheck to keep as DRAFT for internal faculty review before releasing to
+                    students.
+                  </span>
+                </div>
+              </label>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("BANK")}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {isSaving
+                    ? "Saving..."
+                    : revisionQuestionId
+                      ? publishImmediately
+                        ? "Save & Publish Revision"
+                        : "Save New Immutable Revision"
+                      : publishImmediately
+                        ? "Save & Publish to Assessments"
+                        : "Save Question (v1 Draft)"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       )}
 
       {/* TAB 3: AI FACULTY REVIEW QUEUE */}
@@ -812,7 +1028,7 @@ export const QuestionAuthoringPage: React.FC = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Track</label>
                   <select
@@ -826,6 +1042,7 @@ export const QuestionAuthoringPage: React.FC = () => {
                             q.currentVersion.examTrack === next &&
                             q.currentVersion.reviewStatus === "PUBLISHED",
                         )
+                        .slice(0, assmtNeededCount)
                         .map((q) => q.currentVersion.id);
                       setSelectedQuestionVersionIds(matching);
                     }}
@@ -846,6 +1063,31 @@ export const QuestionAuthoringPage: React.FC = () => {
                     <option value="SUBJECT_TEST">Subject Test</option>
                     <option value="FULL_MOCK">Full Mock</option>
                   </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    No. of Qs Needed
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={assmtNeededCount}
+                    onChange={(e) => {
+                      const n = Math.max(1, Number(e.target.value) || 1);
+                      setAssmtNeededCount(n);
+                      const matching = questions
+                        .filter(
+                          (q) =>
+                            q.currentVersion.examTrack === assmtTrack &&
+                            q.currentVersion.reviewStatus === "PUBLISHED",
+                        )
+                        .slice(0, n)
+                        .map((q) => q.currentVersion.id);
+                      setSelectedQuestionVersionIds(matching);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                  />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">

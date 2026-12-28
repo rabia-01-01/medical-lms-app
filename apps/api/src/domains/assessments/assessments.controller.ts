@@ -10,6 +10,7 @@ import {
   ExamTrackCodeEnum,
 } from "@MedPrep/api-contracts";
 import {
+  AssessmentDeadlineError,
   AssessmentForbiddenError,
   AssessmentNotFoundError,
   AssessmentStateError,
@@ -83,6 +84,29 @@ export class AssessmentsController {
     }
   };
 
+  deleteAssessment = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Authentication required" },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const result = await this.service.deleteAssessment(user, req.params.id);
+      res.status(200).json({
+        success: true,
+        data: result,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      this.handleError(res, err);
+    }
+  };
+
   startAttempt = async (req: Request, res: Response): Promise<void> => {
     try {
       const user = req.user;
@@ -116,6 +140,30 @@ export class AssessmentsController {
         timestamp: new Date().toISOString(),
       };
       res.status(201).json(response);
+    } catch (err: unknown) {
+      this.handleError(res, err);
+    }
+  };
+
+  getAttempt = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Authentication required" },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const attempt = await this.service.getAttempt(user.id, req.params.id);
+      const response: ApiResponse<AssessmentAttemptDto> = {
+        success: true,
+        data: attempt,
+        timestamp: new Date().toISOString(),
+      };
+      res.status(200).json(response);
     } catch (err: unknown) {
       this.handleError(res, err);
     }
@@ -219,6 +267,14 @@ export class AssessmentsController {
       res.status(404).json({
         success: false,
         error: { code: "NOT_FOUND", message: err.message },
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+    if (err instanceof AssessmentDeadlineError) {
+      res.status(403).json({
+        success: false,
+        error: { code: "DEADLINE_EXCEEDED", message: err.message },
         timestamp: new Date().toISOString(),
       });
       return;

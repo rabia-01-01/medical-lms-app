@@ -175,7 +175,193 @@ export class InMemoryQuestionAuthoringRepository implements QuestionAuthoringRep
       createdBy: "usr-demo-faculty",
     });
 
-    this.versions.get(imatSeed.version.id)!.review_status = "IN_REVIEW";
+    this.versions.get(imatSeed.version.id)!.review_status = "PUBLISHED";
+    this.versions.get(imatSeed.version.id)!.approved_at = now;
+    this.versions.get(imatSeed.version.id)!.reviewed_by = "usr-demo-admin";
+
+    const extraSeeds: Array<{ input: CreateQuestionBundleInput; published: boolean }> = [
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "NEET_UG",
+          examVersionId: "ver-neet-2026",
+          sectionCode: "NEET_PHYSICS",
+          syllabusNodeId: "neet-physics-u11",
+          syllabusNodeTitle: "Electrostatics",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText:
+            "Two point charges +4q and -q are separated by distance d. Where on the line joining them is the net electric field zero?",
+          difficulty: "MEDIUM",
+          options: [
+            { optionKey: "A", optionText: "d/2 between the charges" },
+            { optionKey: "B", optionText: "At distance d beyond -q" },
+            { optionKey: "C", optionText: "At distance d beyond +4q" },
+            { optionKey: "D", optionText: "d/3 from +4q between charges" },
+          ],
+          correctOptionKey: "B",
+          explanation: "Null point lies outside nearer -q: 4q/(d+x)^2 = q/x^2 yields x = d.",
+          sourceReference: "NCERT Class 12 Physics Ch. 1",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "NEET_UG",
+          examVersionId: "ver-neet-2026",
+          sectionCode: "NEET_CHEMISTRY",
+          syllabusNodeId: "neet-chemistry-u4",
+          syllabusNodeTitle: "Chemical Bonding and Molecular Structure",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText:
+            "Which molecule possesses zero net dipole moment despite having polar bonds?",
+          difficulty: "EASY",
+          options: [
+            { optionKey: "A", optionText: "NH3" },
+            { optionKey: "B", optionText: "NF3" },
+            { optionKey: "C", optionText: "BF3" },
+            { optionKey: "D", optionText: "H2O" },
+          ],
+          correctOptionKey: "C",
+          explanation:
+            "BF3 has symmetrical trigonal planar geometry so bond dipoles cancel to zero.",
+          sourceReference: "NCERT Class 11 Chemistry Ch. 4",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "NEET_UG",
+          examVersionId: "ver-neet-2026",
+          sectionCode: "NEET_BIOLOGY",
+          syllabusNodeId: "neet-biology-u3",
+          syllabusNodeTitle: "Cell Structure and Function",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText:
+            "During Meiosis I, terminalisation of chiasmata is characteristic of which prophase I substage?",
+          difficulty: "EASY",
+          options: [
+            { optionKey: "A", optionText: "Pachytene" },
+            { optionKey: "B", optionText: "Zygotene" },
+            { optionKey: "C", optionText: "Diplotene" },
+            { optionKey: "D", optionText: "Diakinesis" },
+          ],
+          correctOptionKey: "D",
+          explanation: "Diakinesis marks terminalisation of chiasmata before metaphase I.",
+          sourceReference: "NCERT Class 11 Biology Ch. 10",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "IMAT",
+          examVersionId: "ver-imat-2026",
+          sectionCode: "IMAT_CHEM",
+          syllabusNodeId: "imat-chemistry-acids_bases",
+          syllabusNodeTitle: "Acids and bases",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText:
+            "What is the pH of a 0.005 M aqueous solution of Ba(OH)2 assuming complete dissociation at 25°C?",
+          difficulty: "MEDIUM",
+          options: [
+            { optionKey: "A", optionText: "2.0" },
+            { optionKey: "B", optionText: "11.0" },
+            { optionKey: "C", optionText: "12.0" },
+            { optionKey: "D", optionText: "12.3" },
+            { optionKey: "E", optionText: "13.0" },
+          ],
+          correctOptionKey: "C",
+          explanation: "Each Ba(OH)2 yields 2 OH-, giving [OH-] = 0.01 M, pOH = 2, pH = 12.0.",
+          sourceReference: "MUR Decree 1005 Attachment A — Chemistry",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "IMAT",
+          examVersionId: "ver-imat-2026",
+          sectionCode: "IMAT_LOGIC",
+          syllabusNodeId: "imat-logical_reasoning-logical_argument_completion",
+          syllabusNodeTitle: "Logical completion of arguments",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText:
+            "If every clinician who passes the hospital safety audit is certified, and some surgeons are not certified, which conclusion MUST be true?",
+          difficulty: "MEDIUM",
+          options: [
+            { optionKey: "A", optionText: "No surgeons passed the safety audit" },
+            { optionKey: "B", optionText: "All certified clinicians are surgeons" },
+            { optionKey: "C", optionText: "Some surgeons did not pass the hospital safety audit" },
+            { optionKey: "D", optionText: "All who fail the audit are surgeons" },
+            { optionKey: "E", optionText: "At least one certified clinician failed the audit" },
+          ],
+          correctOptionKey: "C",
+          explanation:
+            "By contrapositive, uncertified surgeons did not pass the hospital safety audit.",
+          sourceReference: "MUR Decree 1005 — Logical Reasoning",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+      {
+        published: true,
+        input: {
+          contentScope: "PLATFORM",
+          institutionId: null,
+          examTrack: "IMAT",
+          examVersionId: "ver-imat-2026",
+          sectionCode: "IMAT_MATH_PHYS",
+          syllabusNodeId: "imat-physics_and_mathematics-algebra_and_functions",
+          syllabusNodeTitle: "Algebra and functions",
+          questionType: "SINGLE_SELECT_MCQ",
+          questionText: "If log2(x - 1) + log2(x + 1) = 3 for real x > 1, what is the value of x?",
+          difficulty: "EASY",
+          options: [
+            { optionKey: "A", optionText: "2" },
+            { optionKey: "B", optionText: "3" },
+            { optionKey: "C", optionText: "4" },
+            { optionKey: "D", optionText: "5" },
+            { optionKey: "E", optionText: "8" },
+          ],
+          correctOptionKey: "B",
+          explanation: "log2(x^2 - 1) = 3 -> x^2 = 9 -> x = 3 for x > 1.",
+          sourceReference: "MUR Decree 1005 — Mathematics",
+          diagramDataUrl: null,
+          diagramAltText: null,
+          createdBy: "usr-demo-faculty",
+        },
+      },
+    ];
+
+    for (const item of extraSeeds) {
+      const seeded = this.insertSeed(item.input);
+      if (item.published) {
+        this.versions.get(seeded.version.id)!.review_status = "PUBLISHED";
+        this.versions.get(seeded.version.id)!.approved_at = now;
+        this.versions.get(seeded.version.id)!.reviewed_by = "usr-demo-admin";
+      }
+    }
   }
 
   private insertSeed(input: CreateQuestionBundleInput): {

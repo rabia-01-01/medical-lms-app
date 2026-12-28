@@ -21,7 +21,9 @@ export function createQuestionBankRouter(service?: QuestionAuthoringService): Ro
   router.get("/questions", controller.listQuestions);
   router.get("/questions/:questionId/versions", controller.getQuestionVersions);
   router.post("/questions", controller.createQuestion);
+  router.post("/questions/bulk", controller.createQuestionsBulk);
   router.post("/questions/:questionId/versions", controller.createQuestionVersion);
+  router.post("/question-versions/bulk-review", controller.bulkReviewQuestionVersions);
   router.post("/question-versions/:versionId/review", controller.reviewQuestionVersion);
 
   return router;

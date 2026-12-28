@@ -10,6 +10,11 @@ export type ProgressStatus = z.infer<typeof ProgressStatusEnum>;
 export const UpdateTopicProgressSchema = z.object({
   status: ProgressStatusEnum,
   masteryScore: z.number().min(0).max(100).optional().nullable(),
+  examTrack: z.enum(['NEET_UG', 'IMAT']).optional(),
+  subjectName: z.string().trim().max(120).optional(),
+  chapterId: z.string().trim().max(120).optional(),
+  chapterTitle: z.string().trim().max(200).optional(),
+  topicTitle: z.string().trim().max(240).optional(),
 });
 export type UpdateTopicProgressInput = z.infer<typeof UpdateTopicProgressSchema>;
 
@@ -70,4 +75,32 @@ export interface TopicProgressDto {
   masteryScore: number | null;
   completedAt: string | null;
   updatedAt: string;
+}
+
+export interface StudentTopicDetailDto {
+  syllabusNodeId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterTitle: string;
+  topicTitle: string;
+  status: ProgressStatus;
+  completedAt: string | null;
+  updatedAt: string;
+}
+
+export interface StudentLearningSummaryDto {
+  profileId: string;
+  fullName: string;
+  email: string;
+  examTrack: ExamTrackCode;
+  totalChaptersInTrack: number;
+  totalTopicsInTrack: number;
+  chaptersCompletedCount: number;
+  chaptersInProgressCount: number;
+  topicsCompletedCount: number;
+  topicsInProgressCount: number;
+  completionPercent: number;
+  completedChapters: string[];
+  completedTopics: StudentTopicDetailDto[];
+  lastActivityAt: string | null;
 }

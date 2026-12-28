@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AssessmentAttemptDto, AssessmentResultDto } from "@MedPrep/api-contracts";
 import { apiClient } from "../../shared/api/client";
@@ -37,13 +37,33 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ initialAttempt, onExit }
     }
     return map;
   });
-  const [markedReview, setMarkedReview] = useState<Record<string, boolean>>({});
+  const [markedReview, setMarkedReview] = useState<Record<string, boolean>>(() => {
+    const map: Record<string, boolean> = {};
+    if (initialAttempt.savedAnswers) {
+      for (const [qId, val] of Object.entries(initialAttempt.savedAnswers)) {
+        if (val.isMarkedForReview) {
+          map[qId] = true;
+        }
+      }
+    }
+    return map;
+  });
   const [visited, setVisited] = useState<Record<string, boolean>>(() => {
     const firstId = questions[0]?.questionVersionId;
     return firstId ? { [firstId]: true } : {};
   });
 
-  const [saveState, setSaveState] = useState<"IDLE" | "SAVING" | "SAVED">("IDLE");
+  const [saveState, setSaveState] = useState<"IDLE" | "SAVING" | "SAVED" | "OFFLINE">("IDLE");
+  const pendingQueueRef = useRef<
+    Record<
+      string,
+      {
+        questionVersionId: string;
+        selectedOptionIds: string[];
+        isMarkedForReview: boolean;
+      }
+    >
+  >({});
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -58,11 +78,36 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ initialAttempt, onExit }
 
   const currentQuestion = questions[currentIdx];
 
+  const flushPendingAnswers = useCallback(async () => {
+    const queued = Object.values(pendingQueueRef.current);
+    if (queued.length === 0) return;
+    setSaveState("SAVING");
+    for (const item of queued) {
+      try {
+        await apiClient.autosaveAnswer(initialAttempt.attemptId, item);
+        delete pendingQueueRef.current[item.questionVersionId];
+      } catch {
+        setSaveState("OFFLINE");
+        return;
+      }
+    }
+    setSaveState("SAVED");
+  }, [initialAttempt.attemptId]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      flushPendingAnswers();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [flushPendingAnswers]);
+
   const handleSubmit = useCallback(async () => {
     if (isSubmitting || result) return;
     setIsSubmitting(true);
     setSubmitError(null);
     try {
+      await flushPendingAnswers();
       const scored = await apiClient.submitAttempt(initialAttempt.attemptId);
       setResult(scored);
       setShowConfirmSubmit(false);
@@ -72,7 +117,7 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ initialAttempt, onExit }
     } finally {
       setIsSubmitting(false);
     }
-  }, [initialAttempt.attemptId, isSubmitting, result, queryClient]);
+  }, [initialAttempt.attemptId, isSubmitting, result, queryClient, flushPendingAnswers]);
 
   useEffect(() => {
     if (result) return;
@@ -90,38 +135,81 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ initialAttempt, onExit }
     return () => clearInterval(interval);
   }, [initialAttempt.serverDeadlineAt, result, handleSubmit]);
 
-  const navigateTo = (idx: number) => {
-    if (idx < 0 || idx >= questions.length) return;
-    setCurrentIdx(idx);
-    const qId = questions[idx].questionVersionId;
-    setVisited((prev) => ({ ...prev, [qId]: true }));
-  };
+  const navigateTo = useCallback(
+    (idx: number) => {
+      if (idx < 0 || idx >= questions.length) return;
+      setCurrentIdx(idx);
+      const qId = questions[idx].questionVersionId;
+      setVisited((prev) => ({ ...prev, [qId]: true }));
+    },
+    [questions],
+  );
 
-  const persistAnswer = async (
-    questionVersionId: string,
-    selectedOptionIds: string[],
-    isMarkedForReview: boolean,
-  ) => {
-    setSaveState("SAVING");
-    try {
-      await apiClient.autosaveAnswer(initialAttempt.attemptId, {
-        questionVersionId,
-        selectedOptionIds,
-        isMarkedForReview,
-      });
-      setSaveState("SAVED");
-    } catch {
-      setSaveState("IDLE");
-    }
-  };
+  const persistAnswer = useCallback(
+    async (questionVersionId: string, selectedOptionIds: string[], isMarkedForReview: boolean) => {
+      const payload = { questionVersionId, selectedOptionIds, isMarkedForReview };
+      setSaveState("SAVING");
+      try {
+        await apiClient.autosaveAnswer(initialAttempt.attemptId, payload);
+        delete pendingQueueRef.current[questionVersionId];
+        setSaveState("SAVED");
+      } catch {
+        pendingQueueRef.current[questionVersionId] = payload;
+        setSaveState("OFFLINE");
+      }
+    },
+    [initialAttempt.attemptId],
+  );
 
-  const selectOption = (optionId: string) => {
-    if (!currentQuestion || result) return;
-    const qId = currentQuestion.questionVersionId;
-    const nextSelected = [optionId];
-    setAnswers((prev) => ({ ...prev, [qId]: nextSelected }));
-    persistAnswer(qId, nextSelected, Boolean(markedReview[qId]));
-  };
+  const selectOption = useCallback(
+    (optionId: string) => {
+      if (!currentQuestion || result) return;
+      const qId = currentQuestion.questionVersionId;
+      const nextSelected = [optionId];
+      setAnswers((prev) => ({ ...prev, [qId]: nextSelected }));
+      persistAnswer(qId, nextSelected, Boolean(markedReview[qId]));
+    },
+    [currentQuestion, result, markedReview, persistAnswer],
+  );
+
+  useEffect(() => {
+    if (result || showConfirmSubmit) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        navigateTo(currentIdx - 1);
+      } else if (e.key === "ArrowRight") {
+        navigateTo(currentIdx + 1);
+      } else if (currentQuestion) {
+        const keyMap: Record<string, number> = {
+          "1": 0,
+          a: 0,
+          A: 0,
+          "2": 1,
+          b: 1,
+          B: 1,
+          "3": 2,
+          c: 2,
+          C: 2,
+          "4": 3,
+          d: 3,
+          D: 3,
+          "5": 4,
+          e: 4,
+          E: 4,
+        };
+        const optIdx = keyMap[e.key];
+        if (optIdx !== undefined && currentQuestion.options[optIdx]) {
+          selectOption(currentQuestion.options[optIdx].id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [result, showConfirmSubmit, currentIdx, currentQuestion, selectOption, navigateTo]);
 
   const clearResponse = () => {
     if (!currentQuestion || result) return;
@@ -365,9 +453,23 @@ export const ExamRunner: React.FC<ExamRunnerProps> = ({ initialAttempt, onExit }
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-            <Save className="h-3.5 w-3.5 text-emerald-600" />
-            {saveState === "SAVING" ? "Autosaving..." : saveState === "SAVED" ? "Saved" : "Ready"}
+          <span
+            className={`text-xs font-semibold flex items-center gap-1 ${
+              saveState === "OFFLINE" ? "text-amber-700" : "text-slate-500"
+            }`}
+          >
+            <Save
+              className={`h-3.5 w-3.5 ${
+                saveState === "OFFLINE" ? "text-amber-600" : "text-emerald-600"
+              }`}
+            />
+            {saveState === "SAVING"
+              ? "Autosaving..."
+              : saveState === "SAVED"
+                ? "Saved"
+                : saveState === "OFFLINE"
+                  ? "Offline (Queued)"
+                  : "Ready"}
           </span>
 
           <div

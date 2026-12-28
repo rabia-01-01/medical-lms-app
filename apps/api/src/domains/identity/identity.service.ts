@@ -1,30 +1,146 @@
 import {
+  AdminCreateUserInput,
+  AdminUserDto,
+  AuthLoginResponseDto,
   CurrentUserDto,
+  DeleteOwnAccountInput,
   ExamAccessDto,
+  ForgotPasswordRequestInput,
+  LoginCredentialsInput,
+  PortalSignupInput,
+  ResetPasswordWithCodeInput,
+  ResetPortalPasswordInput,
   SelectExamTrackInput,
   SwitchExamYearInput,
   UpdateProfileInput,
   ExamTrackCode,
 } from "@MedPrep/api-contracts";
 import { IdentityRepository, getIdentityRepository } from "./identity.repository";
+import { getPlatformRepository } from "../platform/platform.repository";
 import { logger } from "../../infrastructure/logging/logger";
 
 export class IdentityService {
   constructor(private readonly repository: IdentityRepository = getIdentityRepository()) {}
 
+  async authenticateWithCredentials(input: LoginCredentialsInput): Promise<AuthLoginResponseDto> {
+    const platformRepo = getPlatformRepository();
+    const matched = await platformRepo.verifyUserCredentials(input.email, input.password);
+    if (!matched) {
+      throw new Error("Invalid email or password.");
+    }
+    const dto = await this.getCurrentUser(matched.id, matched.email);
+    return { token: matched.id, user: dto };
+  }
+
+  async registerManagedUser(input: AdminCreateUserInput): Promise<AdminUserDto> {
+    const platformRepo = getPlatformRepository();
+    return platformRepo.createAdminUser(input);
+  }
+
+  async getPortalAdminSetupStatus(): Promise<{ adminSetupAvailable: boolean }> {
+    const platformRepo = getPlatformRepository();
+    const adminSetupAvailable = await platformRepo.isInitialPortalAdminSetupAvailable();
+    return { adminSetupAvailable };
+  }
+
+  async registerPortalAccount(input: PortalSignupInput): Promise<AuthLoginResponseDto> {
+    const platformRepo = getPlatformRepository();
+    if (input.role === "PLATFORM_ADMIN") {
+      const available = await platformRepo.isInitialPortalAdminSetupAvailable();
+      if (!available) {
+        throw new Error(
+          "Initial Administrator setup has already been completed and is now disabled.",
+        );
+      }
+    }
+
+    const created = await platformRepo.createAdminUser(
+      {
+        fullName: input.fullName,
+        email: input.email,
+        password: input.password,
+        role: input.role,
+        examTrack: input.examTrack,
+        institutionId: input.role === "STUDENT" ? null : "inst-apex-medical",
+        referralCode: input.referralCode ?? null,
+      },
+      input.role === "PLATFORM_ADMIN" ? "ACTIVE" : "PENDING",
+    );
+
+    if (input.role === "PLATFORM_ADMIN") {
+      await platformRepo.markInitialPortalAdminSetupCompleted();
+    }
+
+    const dto = await this.getCurrentUser(created.id, created.email);
+    return { token: created.id, user: dto };
+  }
+
+  async deleteOwnAccount(input: DeleteOwnAccountInput): Promise<{ deleted: true }> {
+    const platformRepo = getPlatformRepository();
+    const matched = await platformRepo.verifyUserCredentials(input.email, input.password);
+    if (!matched) {
+      throw new Error("Invalid email or password. Account deletion cancelled.");
+    }
+    await platformRepo.deleteAdminUser(matched.id);
+    return { deleted: true };
+  }
+
+  async requestPasswordReset(
+    input: ForgotPasswordRequestInput,
+  ): Promise<{ requested: true; resetCode: string; user: AdminUserDto }> {
+    const platformRepo = getPlatformRepository();
+    const res = await platformRepo.requestPasswordReset(input.email);
+    if (!res) {
+      throw new Error("No active account found for that email address.");
+    }
+    return { requested: true, resetCode: res.resetCode, user: res.user };
+  }
+
+  async completePasswordResetWithCode(
+    input: ResetPasswordWithCodeInput,
+  ): Promise<{ updated: true; user: AdminUserDto }> {
+    const platformRepo = getPlatformRepository();
+    const res = await platformRepo.completePasswordResetWithCode(
+      input.email,
+      input.code,
+      input.newPassword,
+    );
+    if (!res.ok) {
+      throw new Error(res.message);
+    }
+    return { updated: true, user: res.user };
+  }
+
+  async resetPortalPassword(input: ResetPortalPasswordInput): Promise<{ updated: true }> {
+    const platformRepo = getPlatformRepository();
+    const ok = await platformRepo.updateUserPassword(input.email, input.newPassword);
+    if (!ok) {
+      throw new Error("No active account found for that email address.");
+    }
+    return { updated: true };
+  }
+
   /**
    * Resolves the current user's profile, memberships, and active exam tracks.
    * Auto-provisions a baseline profile record on first login if not yet established.
    */
-  async getCurrentUser(userId: string, email: string = ""): Promise<CurrentUserDto> {
+  async getCurrentUser(
+    userId: string,
+    email: string = "",
+    fallbackRole?: CurrentUserDto["role"],
+  ): Promise<CurrentUserDto> {
+    const registered = await getPlatformRepository().getAdminUserById(userId);
     let profile = await this.repository.getProfileById(userId);
 
     if (!profile) {
-      logger.info({ userId, email }, "First-time user detected. Provisioning profile");
+      logger.info(
+        { userId, email: registered?.email || email },
+        "First-time user detected. Provisioning profile",
+      );
       profile = await this.repository.upsertProfile({
         id: userId,
-        email: email || `${userId}@placeholder.local`,
-        full_name: null,
+        email: registered?.email || email || `${userId}@placeholder.local`,
+        full_name: registered?.fullName ?? null,
         account_status: "ACTIVE",
       });
     }
@@ -34,35 +150,57 @@ export class IdentityService {
       this.repository.getInstitutionMemberships(userId),
     ]);
 
-    const activeTracks = Array.from(new Set(accesses.map((a) => a.exam_track_code)));
+    const activeTracks =
+      registered && accesses.length === 0
+        ? registered.examTracks
+        : Array.from(new Set(accesses.map((a) => a.exam_track_code)));
 
-    const examAccessesDto: ExamAccessDto[] = accesses.map((a) => ({
-      id: a.id,
-      profileId: a.profile_id,
-      examTrackId: a.exam_track_id,
-      examTrackCode: a.exam_track_code,
-      examVersionId: a.exam_version_id,
-      examYear: a.exam_year,
-      accessSource: a.source_type,
-      institutionId: a.institution_id,
-      status: a.is_active ? "ACTIVE" : "SUSPENDED",
-      validFrom: a.created_at,
-      validUntil: null,
-    }));
+    const examAccessesDto: ExamAccessDto[] =
+      accesses.length > 0
+        ? accesses.map((a) => ({
+            id: a.id,
+            profileId: a.profile_id,
+            examTrackId: a.exam_track_id,
+            examTrackCode: a.exam_track_code,
+            examVersionId: a.exam_version_id,
+            examYear: a.exam_year,
+            accessSource: a.source_type,
+            institutionId: a.institution_id,
+            status: a.is_active ? "ACTIVE" : "SUSPENDED",
+            validFrom: a.created_at,
+            validUntil: null,
+          }))
+        : (registered?.examTracks || []).map((trk) => ({
+            id: `acc-${userId}-${trk.toLowerCase()}`,
+            profileId: userId,
+            examTrackId: trk === "NEET_UG" ? "trk-neet-ug-001" : "trk-imat-002",
+            examTrackCode: trk,
+            examVersionId: trk === "NEET_UG" ? "ver-neet-2026" : "ver-imat-2026",
+            examYear: 2026,
+            accessSource: registered?.role === "STUDENT" ? "PERSONAL" : "INSTITUTION",
+            institutionId: registered?.institutionId ?? null,
+            status: "ACTIVE",
+            validFrom: registered?.createdAt || new Date().toISOString(),
+            validUntil: null,
+          }));
 
     const activeMembershipRole = memberships.find((m) => m.status === "ACTIVE")?.role;
     const role: CurrentUserDto["role"] =
-      userId === "usr-demo-admin" ? "PLATFORM_ADMIN" : activeMembershipRole || "STUDENT";
+      registered?.role ||
+      (userId === "usr-demo-admin"
+        ? "PLATFORM_ADMIN"
+        : fallbackRole || activeMembershipRole || "STUDENT");
 
     return {
       id: profile.id,
-      email: profile.email,
-      fullName: profile.full_name,
+      email: registered?.email || profile.email,
+      fullName: registered?.fullName || profile.full_name,
       phone: null,
       avatarPath: null,
       preferredInterfaceLanguage: "en",
       role,
-      status: profile.account_status,
+      referralCode: registered?.referralCode ?? null,
+      status: registered?.status || profile.account_status,
       activeTracks,
       examAccesses: examAccessesDto,
       memberships: memberships.map((m) => ({

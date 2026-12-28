@@ -46,6 +46,12 @@ export interface InstitutionMembershipDto {
   joinedAt: string;
 }
 
+export const LoginCredentialsSchema = z.object({
+  email: z.string().trim().email('Valid email address is required'),
+  password: z.string().min(4, 'Password is required'),
+});
+export type LoginCredentialsInput = z.infer<typeof LoginCredentialsSchema>;
+
 export interface CurrentUserDto {
   id: string;
   email: string;
@@ -53,9 +59,61 @@ export interface CurrentUserDto {
   phone: string | null;
   avatarPath: string | null;
   preferredInterfaceLanguage: string;
-  role?: 'STUDENT' | 'FACULTY' | 'INSTITUTE_ADMIN' | 'PLATFORM_ADMIN';
+  role?: 'STUDENT' | 'FACULTY' | 'CONSULTANT_AGENT' | 'INSTITUTE_ADMIN' | 'PLATFORM_ADMIN';
+  referralCode?: string | null;
   status: AccountStatus;
   activeTracks: ExamTrackCode[];
   examAccesses: ExamAccessDto[];
   memberships: InstitutionMembershipDto[];
 }
+
+export interface AuthLoginResponseDto {
+  token: string;
+  user: CurrentUserDto;
+}
+
+export const PortalSignupRoleEnum = z.enum([
+  'STUDENT',
+  'FACULTY',
+  'CONSULTANT_AGENT',
+  'PLATFORM_ADMIN',
+]);
+export type PortalSignupRole = z.infer<typeof PortalSignupRoleEnum>;
+
+export const PortalSignupSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(120),
+  email: z.string().trim().email('Valid email address is required'),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(100),
+  phone: z.string().trim().max(30).optional().nullable(),
+  role: PortalSignupRoleEnum.default('STUDENT'),
+  examTrack: z.enum(['NEET_UG', 'IMAT', 'BOTH']).default('NEET_UG'),
+  department: z.string().trim().max(120).optional().nullable(),
+  institutionTitle: z.string().trim().max(120).optional().nullable(),
+  specialization: z.string().trim().max(160).optional().nullable(),
+  referralCode: z.string().trim().max(40).optional().nullable(),
+});
+export type PortalSignupInput = z.infer<typeof PortalSignupSchema>;
+
+export const DeleteOwnAccountSchema = z.object({
+  email: z.string().trim().email('Valid email address is required'),
+  password: z.string().min(4, 'Password is required'),
+});
+export type DeleteOwnAccountInput = z.infer<typeof DeleteOwnAccountSchema>;
+
+export const ResetPortalPasswordSchema = z.object({
+  email: z.string().trim().email('Valid email address is required'),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters').max(100),
+});
+export type ResetPortalPasswordInput = z.infer<typeof ResetPortalPasswordSchema>;
+
+export const ForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email('Valid email address is required'),
+});
+export type ForgotPasswordRequestInput = z.infer<typeof ForgotPasswordRequestSchema>;
+
+export const ResetPasswordWithCodeSchema = z.object({
+  email: z.string().trim().email('Valid email address is required'),
+  code: z.string().trim().min(4, 'Reset code is required').max(20),
+  newPassword: z.string().min(6, 'New password must be at least 6 characters').max(100),
+});
+export type ResetPasswordWithCodeInput = z.infer<typeof ResetPasswordWithCodeSchema>;

@@ -11,11 +11,11 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <img
               src="/logo.jpg"
-              alt="MedPrep Logo"
+              alt="Sultanat-e-Italia Medica Logo"
               className="h-9 w-9 rounded-lg object-cover border border-amber-200 bg-white shadow-sm"
             />
             <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              Med<span className="text-emerald-600">Prep</span>
+              Sultanat-e-Italia <span className="text-emerald-600">Medica</span>
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -207,7 +207,7 @@ export const LandingPage: React.FC = () => {
       <footer className="border-t border-slate-200 bg-slate-50 py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <span className="font-bold text-slate-800">MedPrep</span> &copy;{" "}
+            <span className="font-bold text-slate-800">Sultanat-e-Italia Medica</span> &copy;{" "}
             {new Date().getFullYear()} — Specialized Medical Entrance Examination Platform.
           </div>
           <div className="flex gap-4">

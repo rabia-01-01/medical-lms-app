@@ -6,3 +6,6 @@ export * from './resources';
 export * from './assessments';
 export * from './questions';
 export * from './analytics';
+export * from './batches';
+export * from './communication';
+export * from './growth';

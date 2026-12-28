@@ -202,6 +202,50 @@ export class ResourcesController {
     }
   };
 
+  deleteResource = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "User authentication required." },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const result = await this.service.deleteResource(user, req.params.resourceId);
+      res.status(200).json({
+        success: true,
+        data: result,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      if (err instanceof ResourceForbiddenError) {
+        res.status(403).json({
+          success: false,
+          error: { code: "FORBIDDEN_ACCESS", message: err.message },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      if (err instanceof ResourceNotFoundError) {
+        res.status(404).json({
+          success: false,
+          error: { code: "NOT_FOUND", message: err.message },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+      const message = err instanceof Error ? err.message : "Failed to delete resource";
+      res.status(500).json({
+        success: false,
+        error: { code: "INTERNAL_ERROR", message },
+        timestamp: new Date().toISOString(),
+      });
+    }
+  };
+
   verifySignedDownload = async (req: Request, res: Response): Promise<void> => {
     try {
       const storagePath = String(req.query.path || "");

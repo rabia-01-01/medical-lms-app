@@ -1,6 +1,9 @@
 import { Request, Response } from "express";
 import {
   ApiResponse,
+  BulkQuestionAuthoringResultDto,
+  BulkQuestionAuthoringSchema,
+  BulkQuestionVersionReviewSchema,
   CreateQuestionVersionSchema,
   ExamTrackCodeEnum,
   QuestionAuthoringInputSchema,
@@ -188,6 +191,82 @@ export class QuestionAuthoringController {
         parsed.data,
       );
       const response: ApiResponse<QuestionVersionDto> = {
+        success: true,
+        data: updated,
+        timestamp: new Date().toISOString(),
+      };
+      res.status(200).json(response);
+    } catch (err) {
+      this.handleError(res, err);
+    }
+  };
+
+  createQuestionsBulk = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Authentication required" },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const parsed = BulkQuestionAuthoringSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_FAILED",
+            message: parsed.error.issues[0]?.message || "Invalid bulk question payload",
+            details: parsed.error.format(),
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const result = await this.service.createQuestionsBulk(user, parsed.data);
+      const response: ApiResponse<BulkQuestionAuthoringResultDto> = {
+        success: true,
+        data: result,
+        timestamp: new Date().toISOString(),
+      };
+      res.status(201).json(response);
+    } catch (err) {
+      this.handleError(res, err);
+    }
+  };
+
+  bulkReviewQuestionVersions = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const user = req.user;
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          error: { code: "UNAUTHORIZED", message: "Authentication required" },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const parsed = BulkQuestionVersionReviewSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({
+          success: false,
+          error: {
+            code: "VALIDATION_FAILED",
+            message: parsed.error.issues[0]?.message || "Invalid bulk review payload",
+            details: parsed.error.format(),
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const updated = await this.service.bulkReviewQuestionVersions(user, parsed.data);
+      const response: ApiResponse<QuestionVersionDto[]> = {
         success: true,
         data: updated,
         timestamp: new Date().toISOString(),

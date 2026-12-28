@@ -21,6 +21,7 @@ import {
   ExternalLink,
   Upload,
   CheckCircle2,
+  Trash2,
 } from "lucide-react";
 
 const RESOURCE_FILTERS: Array<{ label: string; value: ResourceType | "ALL" }> = [
@@ -44,6 +45,7 @@ export const ResourcesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [uploadSuccessMsg, setUploadSuccessMsg] = useState<string | null>(null);
 
   const [activeViewer, setActiveViewer] = useState<{
@@ -101,6 +103,20 @@ export const ResourcesPage: React.FC = () => {
       setViewerError(err instanceof Error ? err.message : "Failed to publish resource.");
     } finally {
       setPublishingId(null);
+    }
+  };
+
+  const handleDeleteResource = async (resourceId: string, title: string) => {
+    setViewerError(null);
+    setDeletingId(resourceId);
+    try {
+      await apiClient.deleteResource(resourceId);
+      setUploadSuccessMsg(`Deleted resource "${title}".`);
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+    } catch (err: unknown) {
+      setViewerError(err instanceof Error ? err.message : "Failed to delete resource.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -364,6 +380,19 @@ export const ResourcesPage: React.FC = () => {
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {publishingId === item.id ? "..." : "Publish"}
+                      </button>
+                    )}
+
+                    {canUploadResources && (
+                      <button
+                        type="button"
+                        disabled={deletingId === item.id}
+                        onClick={() => handleDeleteResource(item.id, item.title)}
+                        title="Delete resource"
+                        aria-label={`Delete ${item.title}`}
+                        className="p-2 rounded-xl text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors shrink-0 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>

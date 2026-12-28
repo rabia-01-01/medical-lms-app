@@ -32,11 +32,17 @@ export interface AssessmentsRepository {
   listAssessments(examTrack?: ExamTrackCode): Promise<SeedAssessment[]>;
   getAssessmentById(assessmentId: string): Promise<SeedAssessment | null>;
   createAssessment(assessment: SeedAssessment): Promise<SeedAssessment>;
+  deleteAssessment(assessmentId: string): Promise<boolean>;
   createAttempt(
     profileId: string,
     assessment: SeedAssessment,
     nowMs?: number,
   ): Promise<AssessmentAttemptRecord>;
+  findActiveAttempt(
+    profileId: string,
+    assessmentId: string,
+    nowMs?: number,
+  ): Promise<AssessmentAttemptRecord | null>;
   getAttemptById(attemptId: string): Promise<AssessmentAttemptRecord | null>;
   saveAnswer(
     attemptId: string,
@@ -59,6 +65,7 @@ export interface AssessmentsRepository {
 
 export class InMemoryAssessmentsRepository implements AssessmentsRepository {
   private assessments = new Map<string, SeedAssessment>();
+  private deletedAssessmentIds = new Set<string>();
   private attempts = new Map<string, AssessmentAttemptRecord>();
 
   constructor(
@@ -150,7 +157,7 @@ export class InMemoryAssessmentsRepository implements AssessmentsRepository {
       }
     }
 
-    const combined = [...dynamicSets, ...all];
+    const combined = [...dynamicSets, ...all].filter((a) => !this.deletedAssessmentIds.has(a.id));
     if (examTrack) {
       return combined.filter((a) => a.examTrack === examTrack);
     }
@@ -158,6 +165,9 @@ export class InMemoryAssessmentsRepository implements AssessmentsRepository {
   }
 
   async getAssessmentById(assessmentId: string): Promise<SeedAssessment | null> {
+    if (this.deletedAssessmentIds.has(assessmentId)) {
+      return null;
+    }
     if (assessmentId === "assmt-qbank-neet_ug") {
       return this.buildLiveQuestionBankAssessment("NEET_UG");
     }
@@ -168,8 +178,20 @@ export class InMemoryAssessmentsRepository implements AssessmentsRepository {
   }
 
   async createAssessment(assessment: SeedAssessment): Promise<SeedAssessment> {
+    this.deletedAssessmentIds.delete(assessment.id);
     this.assessments.set(assessment.id, assessment);
     return assessment;
+  }
+
+  async deleteAssessment(assessmentId: string): Promise<boolean> {
+    const existed =
+      this.assessments.delete(assessmentId) ||
+      assessmentId === "assmt-qbank-neet_ug" ||
+      assessmentId === "assmt-qbank-imat";
+    if (existed) {
+      this.deletedAssessmentIds.add(assessmentId);
+    }
+    return existed;
   }
 
   async createAttempt(
@@ -201,6 +223,24 @@ export class InMemoryAssessmentsRepository implements AssessmentsRepository {
 
   async getAttemptById(attemptId: string): Promise<AssessmentAttemptRecord | null> {
     return this.attempts.get(attemptId) || null;
+  }
+
+  async findActiveAttempt(
+    profileId: string,
+    assessmentId: string,
+    nowMs = Date.now(),
+  ): Promise<AssessmentAttemptRecord | null> {
+    for (const attempt of this.attempts.values()) {
+      if (
+        attempt.profileId === profileId &&
+        attempt.assessmentId === assessmentId &&
+        attempt.status === "IN_PROGRESS" &&
+        new Date(attempt.serverDeadlineAt).getTime() > nowMs
+      ) {
+        return attempt;
+      }
+    }
+    return null;
   }
 
   async saveAnswer(

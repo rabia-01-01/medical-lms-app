@@ -16,7 +16,13 @@ export function createAssessmentsRouter(service?: AssessmentsService): Router {
     requireRoles(["FACULTY", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"]),
     controller.createAssessment,
   );
+  router.delete(
+    "/assessments/:id",
+    requireRoles(["FACULTY", "INSTITUTE_ADMIN", "PLATFORM_ADMIN"]),
+    controller.deleteAssessment,
+  );
   router.post("/attempts", controller.startAttempt);
+  router.get("/attempts/:id", controller.getAttempt);
   router.put("/attempts/:id/answers", controller.autosaveAnswer);
   router.post("/attempts/:id/submit", controller.submitAttempt);
   router.get("/attempts/:id/result", controller.getAttemptResult);

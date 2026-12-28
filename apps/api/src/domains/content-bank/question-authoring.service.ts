@@ -1,4 +1,7 @@
 import {
+  BulkQuestionAuthoringInput,
+  BulkQuestionAuthoringResultDto,
+  BulkQuestionVersionReviewInput,
   CreateQuestionVersionInput,
   ExamTrackCode,
   QuestionAuthoringInput,
@@ -222,6 +225,62 @@ export class QuestionAuthoringService {
     );
 
     return this.buildVersionDto(updated);
+  }
+
+  async createQuestionsBulk(
+    user: AuthenticatedUser,
+    input: BulkQuestionAuthoringInput,
+  ): Promise<BulkQuestionAuthoringResultDto> {
+    this.assertAuthorizedFacultyOrAdmin(user);
+    if (input.questions.length < 1 || input.questions.length > 50) {
+      throw new QuestionBankValidationError(
+        "Bulk question creation supports 1 to 50 questions at once.",
+      );
+    }
+
+    const requestedPublish =
+      input.publishCount === undefined
+        ? input.questions.length
+        : Math.max(0, Math.min(input.questions.length, input.publishCount));
+
+    const items: QuestionContainerDto[] = [];
+    let publishedCount = 0;
+
+    for (let i = 0; i < input.questions.length; i++) {
+      const created = await this.createQuestion(user, input.questions[i]);
+      if (i < requestedPublish) {
+        const publishedVersion = await this.reviewQuestionVersion(user, created.currentVersion.id, {
+          decision: "PUBLISH",
+        });
+        items.push({ ...created, currentVersion: publishedVersion });
+        publishedCount++;
+      } else {
+        items.push(created);
+      }
+    }
+
+    return {
+      createdCount: items.length,
+      publishedCount,
+      draftCount: items.length - publishedCount,
+      items,
+    };
+  }
+
+  async bulkReviewQuestionVersions(
+    user: AuthenticatedUser,
+    input: BulkQuestionVersionReviewInput,
+  ): Promise<QuestionVersionDto[]> {
+    this.assertAuthorizedFacultyOrAdmin(user);
+    const updated: QuestionVersionDto[] = [];
+    for (const versionId of input.versionIds) {
+      const next = await this.reviewQuestionVersion(user, versionId, {
+        decision: input.decision,
+        comments: input.comments,
+      });
+      updated.push(next);
+    }
+    return updated;
   }
 
   private assertAuthorizedFacultyOrAdmin(user: AuthenticatedUser): void {
