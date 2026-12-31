@@ -527,7 +527,7 @@ export class SupabaseIdentityRepository implements IdentityRepository {
       `,
       )
       .eq("profile_id", profileId)
-      .eq("is_active", true);
+      .eq("status", "ACTIVE");
 
     if (error) {
       throw new Error(`Failed to query learner exam accesses: ${error.message}`);
@@ -538,9 +538,9 @@ export class SupabaseIdentityRepository implements IdentityRepository {
       profile_id: row.profile_id,
       exam_track_id: row.exam_track_id,
       exam_version_id: row.exam_version_id,
-      source_type: row.source_type,
+      source_type: row.access_source ?? row.source_type ?? "PERSONAL",
       institution_id: row.institution_id,
-      is_active: row.is_active,
+      is_active: row.status === "ACTIVE",
       created_at: row.created_at,
       exam_track_code: row.exam_tracks?.code,
       exam_year: row.exam_versions?.exam_year,
@@ -550,23 +550,41 @@ export class SupabaseIdentityRepository implements IdentityRepository {
   async createLearnerExamAccess(
     access: Database["public"]["Tables"]["learner_exam_access"]["Insert"],
   ): Promise<Database["public"]["Tables"]["learner_exam_access"]["Row"]> {
+    const dbPayload = {
+      profile_id: access.profile_id,
+      exam_track_id: access.exam_track_id,
+      exam_version_id: access.exam_version_id,
+      access_source: access.source_type ?? "PERSONAL",
+      institution_id: access.institution_id ?? null,
+      status: access.is_active === false ? "SUSPENDED" : "ACTIVE",
+    };
     const { data, error } = await (this.supabase.from("learner_exam_access") as any)
-      .insert(access)
+      .insert(dbPayload)
       .select("*")
       .single();
 
     if (error || !data) {
       throw new Error(`Failed to create learner exam access: ${error?.message}`);
     }
-    return data;
+    return {
+      ...data,
+      source_type: data.access_source ?? data.source_type ?? "PERSONAL",
+      is_active: data.status === "ACTIVE",
+    };
   }
 
   async updateLearnerExamAccess(
     accessId: string,
     updates: Database["public"]["Tables"]["learner_exam_access"]["Update"],
   ): Promise<Database["public"]["Tables"]["learner_exam_access"]["Row"]> {
+    const dbUpdates: Record<string, unknown> = {};
+    if (updates.exam_version_id !== undefined) dbUpdates.exam_version_id = updates.exam_version_id;
+    if (updates.source_type !== undefined) dbUpdates.access_source = updates.source_type;
+    if (updates.is_active !== undefined) {
+      dbUpdates.status = updates.is_active ? "ACTIVE" : "SUSPENDED";
+    }
     const { data, error } = await (this.supabase.from("learner_exam_access") as any)
-      .update(updates)
+      .update(dbUpdates)
       .eq("id", accessId)
       .select("*")
       .single();
@@ -574,7 +592,11 @@ export class SupabaseIdentityRepository implements IdentityRepository {
     if (error || !data) {
       throw new Error(`Failed to update learner exam access: ${error?.message}`);
     }
-    return data;
+    return {
+      ...data,
+      source_type: data.access_source ?? data.source_type ?? "PERSONAL",
+      is_active: data.status === "ACTIVE",
+    };
   }
 
   async getInstitutionMemberships(profileId: string): Promise<MembershipWithDetails[]> {

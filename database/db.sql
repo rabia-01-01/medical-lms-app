@@ -1,19 +1,24 @@
-﻿
+﻿ 
 -- MedPrep — PRODUCTION DATABASE DDL & SCHEMA SPECIFICATION
-
+ 
 -- Architecture: PostgreSQL 15+ (Supabase)
 -- Specification: MedPrep Finalized Product Overview & Engineering Spec v3.0
 -- Scope: Dual-Track NEET-UG & IMAT Learning Management & Assessment Platform
 -- Multi-Tenancy: Platform + Coaching Institutions + Independent Aspirants
 -- Security: Server-Authoritative Scoring, Role-Based Access Control, Supabase RLS
+ 
 
-
+-- ----------------------------------------------------------------------------
 -- 0. EXTENSIONS & PREREQUISITES
+-- ----------------------------------------------------------------------------
+BEGIN;
+
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-
+-- ----------------------------------------------------------------------------
 -- 1. CUSTOM ENUMS & DATA DICTIONARY DOMAIN CONSTRAINTS
+-- ----------------------------------------------------------------------------
 
 -- Exam tracks supported by MedPrep (NEET-UG and IMAT only)
 DO $$ BEGIN
@@ -155,8 +160,10 @@ DO $$ BEGIN
     CREATE TYPE document_status AS ENUM ('PENDING', 'VERIFIED', 'REJECTED');
 EXCEPTION WHEN duplicate_object THEN null; END $$;
 
+-- ----------------------------------------------------------------------------
 
 -- 2. IDENTITY, PROFILES & MULTI-TENANT INSTITUTION ACCESS (Section 10.2)
+-- ----------------------------------------------------------------------------
 
 -- 2.1 Profiles (1:1 with Supabase auth.users)
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -219,8 +226,10 @@ CREATE TABLE IF NOT EXISTS public.platform_roles (
     CONSTRAINT unique_profile_platform_role UNIQUE (profile_id, role)
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 3. EXAM TRACKS, ANNUAL CYCLES & OFFICIAL SCORING POLICIES (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 3.1 Exam Tracks (Strictly NEET_UG and IMAT only)
 CREATE TABLE IF NOT EXISTS public.exam_tracks (
@@ -315,8 +324,10 @@ CREATE TABLE IF NOT EXISTS public.exam_configuration_reviews (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 4. LEARNER EXAM ACCESS & ACADEMIC STRUCTURE (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 4.1 Learner Exam Access (Personal & Institutional Track Entitlements)
 CREATE TABLE IF NOT EXISTS public.learner_exam_access (
@@ -407,8 +418,10 @@ CREATE TABLE IF NOT EXISTS public.faculty_assignments (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 5. CURRICULUM, SYLLABUS TAXONOMY & STUDY PLANS (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 5.1 Syllabus Versions (Official annual syllabus tree snapshots)
 CREATE TABLE IF NOT EXISTS public.syllabus_versions (
@@ -481,8 +494,10 @@ CREATE TABLE IF NOT EXISTS public.study_plan_items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 6. LEARNING RESOURCES & OBJECT STORAGE METADATA (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 6.1 Learning Resources
 CREATE TABLE IF NOT EXISTS public.resources (
@@ -546,8 +561,10 @@ CREATE TABLE IF NOT EXISTS public.resource_revisions (
     CONSTRAINT unique_resource_revision UNIQUE (resource_id, revision_number)
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 7. QUESTION BANK, IMMUTABLE REVISIONS & ADJUDICATIONS (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 7.1 Question Bank Items (Logical Identity)
 CREATE TABLE IF NOT EXISTS public.questions (
@@ -674,8 +691,10 @@ CREATE TABLE IF NOT EXISTS public.question_adjudications (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 8. ASSESSMENTS, ATTEMPTS & AUTHORITATIVE SCORING (Section 10.2, 10.4)
+-- ----------------------------------------------------------------------------
 
 -- 8.1 Assessment Definitions
 CREATE TABLE IF NOT EXISTS public.assessments (
@@ -826,8 +845,10 @@ CREATE TABLE IF NOT EXISTS public.regrade_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 9. AI GENERATION & ACADEMIC SAFEGUARDS (Section 10.2, 13)
+-- ----------------------------------------------------------------------------
 
 -- 9.1 AI Generation Jobs (Asynchronous Worker Pipeline)
 CREATE TABLE IF NOT EXISTS public.ai_generation_jobs (
@@ -869,8 +890,10 @@ CREATE TABLE IF NOT EXISTS public.ai_reference_sources (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 10. OPERATIONS, NOTIFICATIONS, DISCUSSIONS & AUDIT (Section 10.2)
+-- ----------------------------------------------------------------------------
 
 -- 10.1 Announcements
 CREATE TABLE IF NOT EXISTS public.announcements (
@@ -1007,8 +1030,10 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
+-- ----------------------------------------------------------------------------
 
 -- 11. INDEXING STRATEGY FOR HIGH-TRAFFIC QUERY PATHS (Section 10.5)
+-- ----------------------------------------------------------------------------
 
 CREATE INDEX IF NOT EXISTS idx_learner_exam_access_profile
     ON public.learner_exam_access(profile_id, status, exam_track_id);
@@ -1040,8 +1065,10 @@ CREATE INDEX IF NOT EXISTS idx_enrollments_profile_batch
 CREATE INDEX IF NOT EXISTS idx_memberships_profile_inst
     ON public.institution_memberships(profile_id, institution_id, status);
 
+-- ----------------------------------------------------------------------------
 
 -- 12. SECURITY HELPER FUNCTIONS & TRIGGERS (Section 7.4)
+-- ----------------------------------------------------------------------------
 
 -- Helper: Check if caller possesses Platform Admin privileges
 CREATE OR REPLACE FUNCTION public.is_platform_admin()
@@ -1162,8 +1189,10 @@ CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user_provisioning();
 
+-- ----------------------------------------------------------------------------
 
 -- 13. ROW LEVEL SECURITY (RLS) POLICIES (Section 7.4)
+-- ----------------------------------------------------------------------------
 
 -- Enable RLS across all tables
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -1322,8 +1351,10 @@ CREATE POLICY "Progress: Read and write own progress"
     ON public.student_topic_progress FOR ALL
     USING (profile_id = auth.uid());
 
+-- ----------------------------------------------------------------------------
 
 -- 14. PRIVATE STORAGE BUCKETS & STORAGE RLS POLICIES (Section 8.2)
+-- ----------------------------------------------------------------------------
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES 
@@ -1349,95 +1380,139 @@ CREATE POLICY "Storage: Authenticated upload verification documents"
         AND auth.role() = 'authenticated'
     );
 
+-- ----------------------------------------------------------------------------
 
 -- 15. INITIAL REFERENCE SEED DATA (Section 10.4)
+-- Seed IDs are generated by the database. Look up parent rows by their natural
+-- unique keys so reruns do not depend on hard-coded UUIDs.
 
--- Seed Official Dual Tracks
 INSERT INTO public.exam_tracks (code, display_name, authority_name, official_website, status)
-VALUES 
+VALUES
     ('NEET_UG', 'NEET-UG', 'National Testing Agency (NTA)', 'https://neet.nta.nic.in', 'ACTIVE'),
     ('IMAT', 'IMAT', 'Ministero dell Universita e della Ricerca (MUR)', 'https://www.universitaly.it', 'ACTIVE')
-ON CONFLICT (code) DO UPDATE SET
+ON CONFLICT (code) DO UPDATE
+SET
     display_name = EXCLUDED.display_name,
     authority_name = EXCLUDED.authority_name,
-    status = 'ACTIVE';
+    official_website = EXCLUDED.official_website,
+    status = EXCLUDED.status;
 
--- Seed NEET-UG 2026 Reference Version
-WITH track_neet AS (SELECT id FROM public.exam_tracks WHERE code = 'NEET_UG' LIMIT 1)
-INSERT INTO public.exam_versions (id, exam_track_id, exam_year, academic_cycle, version_number, status, official_source_url)
-SELECT 
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid,
-    id,
-    2026,
-    '2026',
-    1,
-    'VERIFIED',
-    'https://neet.nta.nic.in'
-FROM track_neet
-ON CONFLICT (exam_track_id, exam_year, version_number) DO NOTHING;
-
--- Seed NEET-UG 2026 Scoring Policy (+4, -1, 0, 720 Max)
-INSERT INTO public.exam_scoring_policies (id, exam_version_id, policy_code, correct_marks, incorrect_marks, unanswered_marks, maximum_raw_score, policy_json)
-VALUES (
-    'b2c3d4e5-f6a7-8901-bcde-f12345678901'::uuid,
-    'a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid,
-    'NEET_STANDARD_2026',
-    4.00,
-    -1.00,
-    0.00,
-    720.00,
-    '{"dropped_item_full_credit": true, "multiple_keys_supported": true}'::jsonb
+-- NEET-UG 2026 reference version.
+INSERT INTO public.exam_versions (
+    exam_track_id, exam_year, academic_cycle, version_number, status, official_source_url
 )
-ON CONFLICT (exam_version_id, policy_code) DO NOTHING;
+SELECT t.id, 2026, '2026', 1, 'VERIFIED', 'https://neet.nta.nic.in'
+FROM public.exam_tracks t
+WHERE t.code = 'NEET_UG'
+ON CONFLICT (exam_track_id, exam_year, version_number) DO UPDATE
+SET
+    academic_cycle = EXCLUDED.academic_cycle,
+    status = EXCLUDED.status,
+    official_source_url = EXCLUDED.official_source_url;
 
--- Seed NEET-UG 2026 Sections (Physics 45, Chemistry 45, Biology 90)
-INSERT INTO public.exam_sections (exam_version_id, scoring_policy_id, code, name, display_order, question_count, option_count)
-VALUES 
-    ('a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid, 'b2c3d4e5-f6a7-8901-bcde-f12345678901'::uuid, 'NEET_PHY', 'Physics', 1, 45, 4),
-    ('a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid, 'b2c3d4e5-f6a7-8901-bcde-f12345678901'::uuid, 'NEET_CHEM', 'Chemistry', 2, 45, 4),
-    ('a1b2c3d4-e5f6-7890-abcd-ef1234567890'::uuid, 'b2c3d4e5-f6a7-8901-bcde-f12345678901'::uuid, 'NEET_BIO', 'Biology', 3, 90, 4)
-ON CONFLICT (exam_version_id, code) DO NOTHING;
-
--- Seed IMAT 2026/27 Reference Version
-WITH track_imat AS (SELECT id FROM public.exam_tracks WHERE code = 'IMAT' LIMIT 1)
-INSERT INTO public.exam_versions (id, exam_track_id, exam_year, academic_cycle, version_number, status, official_source_url)
-SELECT 
-    'c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid,
-    id,
-    2026,
-    '2026/2027',
-    1,
-    'VERIFIED',
-    'https://www.universitaly.it'
-FROM track_imat
-ON CONFLICT (exam_track_id, exam_year, version_number) DO NOTHING;
-
--- Seed IMAT 2026/27 Scoring Policy (+1.5, -0.4, 0, 90 Max)
-INSERT INTO public.exam_scoring_policies (id, exam_version_id, policy_code, correct_marks, incorrect_marks, unanswered_marks, maximum_raw_score, policy_json)
-VALUES (
-    'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid,
-    'c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid,
-    'IMAT_STANDARD_2026_27',
-    1.50,
-    -0.40,
-    0.00,
-    90.00,
-    '{"options_count": 5}'::jsonb
+-- NEET-UG 2026 scoring policy.
+INSERT INTO public.exam_scoring_policies (
+    exam_version_id, policy_code, correct_marks, incorrect_marks,
+    unanswered_marks, maximum_raw_score, policy_json
 )
-ON CONFLICT (exam_version_id, policy_code) DO NOTHING;
+SELECT ev.id, 'NEET_STANDARD_2026', 4.00, -1.00, 0.00, 720.00,
+       '{"dropped_item_full_credit": true, "multiple_keys_supported": true}'::jsonb
+FROM public.exam_versions ev
+JOIN public.exam_tracks t ON t.id = ev.exam_track_id
+WHERE t.code = 'NEET_UG' AND ev.exam_year = 2026 AND ev.version_number = 1
+ON CONFLICT (exam_version_id, policy_code) DO UPDATE
+SET
+    correct_marks = EXCLUDED.correct_marks,
+    incorrect_marks = EXCLUDED.incorrect_marks,
+    unanswered_marks = EXCLUDED.unanswered_marks,
+    maximum_raw_score = EXCLUDED.maximum_raw_score,
+    policy_json = EXCLUDED.policy_json;
 
--- Seed IMAT 2026/27 Sections (4, 5, 23, 15, 13 questions; 5 options)
-INSERT INTO public.exam_sections (exam_version_id, scoring_policy_id, code, name, display_order, question_count, option_count)
-VALUES 
-    ('c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid, 'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid, 'IMAT_READING', 'Reading Skills and General Knowledge', 1, 4, 5),
-    ('c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid, 'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid, 'IMAT_LOGIC', 'Logical Reasoning and Problem Solving', 2, 5, 5),
-    ('c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid, 'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid, 'IMAT_BIO', 'Biology', 3, 23, 5),
-    ('c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid, 'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid, 'IMAT_CHEM', 'Chemistry', 4, 15, 5),
-    ('c3d4e5f6-a7b8-9012-cdef-123456789012'::uuid, 'd4e5f6a7-b8c9-0123-defa-234567890123'::uuid, 'IMAT_MATH_PHYS', 'Physics and Mathematics', 5, 13, 5)
-ON CONFLICT (exam_version_id, code) DO NOTHING;
+-- NEET-UG 2026 sections.
+INSERT INTO public.exam_sections (
+    exam_version_id, scoring_policy_id, code, name, display_order, question_count, option_count
+)
+SELECT ev.id, sp.id, s.code, s.name, s.display_order, s.question_count, 4
+FROM public.exam_versions ev
+JOIN public.exam_tracks t ON t.id = ev.exam_track_id
+JOIN public.exam_scoring_policies sp
+  ON sp.exam_version_id = ev.id AND sp.policy_code = 'NEET_STANDARD_2026'
+CROSS JOIN (
+    VALUES
+        ('NEET_PHY', 'Physics', 1, 45),
+        ('NEET_CHEM', 'Chemistry', 2, 45),
+        ('NEET_BIO', 'Biology', 3, 90)
+) AS s(code, name, display_order, question_count)
+WHERE t.code = 'NEET_UG' AND ev.exam_year = 2026 AND ev.version_number = 1
+ON CONFLICT (exam_version_id, code) DO UPDATE
+SET
+    scoring_policy_id = EXCLUDED.scoring_policy_id,
+    name = EXCLUDED.name,
+    display_order = EXCLUDED.display_order,
+    question_count = EXCLUDED.question_count,
+    option_count = EXCLUDED.option_count;
+
+-- IMAT 2026/27 reference version.
+INSERT INTO public.exam_versions (
+    exam_track_id, exam_year, academic_cycle, version_number, status, official_source_url
+)
+SELECT t.id, 2026, '2026/2027', 1, 'VERIFIED', 'https://www.universitaly.it'
+FROM public.exam_tracks t
+WHERE t.code = 'IMAT'
+ON CONFLICT (exam_track_id, exam_year, version_number) DO UPDATE
+SET
+    academic_cycle = EXCLUDED.academic_cycle,
+    status = EXCLUDED.status,
+    official_source_url = EXCLUDED.official_source_url;
+
+-- IMAT 2026/27 scoring policy.
+INSERT INTO public.exam_scoring_policies (
+    exam_version_id, policy_code, correct_marks, incorrect_marks,
+    unanswered_marks, maximum_raw_score, policy_json
+)
+SELECT ev.id, 'IMAT_STANDARD_2026_27', 1.50, -0.40, 0.00, 90.00,
+       '{"options_count": 5}'::jsonb
+FROM public.exam_versions ev
+JOIN public.exam_tracks t ON t.id = ev.exam_track_id
+WHERE t.code = 'IMAT' AND ev.exam_year = 2026 AND ev.version_number = 1
+ON CONFLICT (exam_version_id, policy_code) DO UPDATE
+SET
+    correct_marks = EXCLUDED.correct_marks,
+    incorrect_marks = EXCLUDED.incorrect_marks,
+    unanswered_marks = EXCLUDED.unanswered_marks,
+    maximum_raw_score = EXCLUDED.maximum_raw_score,
+    policy_json = EXCLUDED.policy_json;
+
+-- IMAT 2026/27 sections.
+INSERT INTO public.exam_sections (
+    exam_version_id, scoring_policy_id, code, name, display_order, question_count, option_count
+)
+SELECT ev.id, sp.id, s.code, s.name, s.display_order, s.question_count, 5
+FROM public.exam_versions ev
+JOIN public.exam_tracks t ON t.id = ev.exam_track_id
+JOIN public.exam_scoring_policies sp
+  ON sp.exam_version_id = ev.id AND sp.policy_code = 'IMAT_STANDARD_2026_27'
+CROSS JOIN (
+    VALUES
+        ('IMAT_READING', 'Reading Skills and General Knowledge', 1, 4),
+        ('IMAT_LOGIC', 'Logical Reasoning and Problem Solving', 2, 5),
+        ('IMAT_BIO', 'Biology', 3, 23),
+        ('IMAT_CHEM', 'Chemistry', 4, 15),
+        ('IMAT_MATH_PHYS', 'Physics and Mathematics', 5, 13)
+) AS s(code, name, display_order, question_count)
+WHERE t.code = 'IMAT' AND ev.exam_year = 2026 AND ev.version_number = 1
+ON CONFLICT (exam_version_id, code) DO UPDATE
+SET
+    scoring_policy_id = EXCLUDED.scoring_policy_id,
+    name = EXCLUDED.name,
+    display_order = EXCLUDED.display_order,
+    question_count = EXCLUDED.question_count,
+    option_count = EXCLUDED.option_count;
 
 
+ 
 -- 16. CORE APPLICATION PROCEDURAL RPC FUNCTIONS & STORED PROCEDURES
+ 
 
 -- 16.1 Closure Table Maintenance Trigger for Syllabus Nodes
 CREATE OR REPLACE FUNCTION public.fn_trg_syllabus_node_insert()
@@ -1835,7 +1910,9 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 
+ 
 -- 17. PRODUCTION ANALYTICAL & BUSINESS REPORTING VIEWS
+ 
 
 -- 17.1 View: Student Performance & Progression Analytics
 CREATE OR REPLACE VIEW public.view_student_exam_analytics AS
@@ -1985,7 +2062,9 @@ WHERE qv.review_status = 'IN_REVIEW'
 ORDER BY qv.created_at ASC;
 
 
+ 
 -- 18. CORE API PARAMETERIZED SQL QUERIES (REPOSITORY CATALOG)
+ 
 
 -- Query 18.1: Fetch Learner Profile & Dual-Track Entitlements (GET /api/v1/me)
 -- Param: $1 = profile_id (from verified Supabase JWT)
@@ -2108,3 +2187,300 @@ ORDER BY qv.created_at ASC;
 --       )
 --   )
 -- ORDER BY r.display_order ASC;
+
+
+ 
+-- 19. FINAL AUTH / PROFILE ALIGNMENT AND APPLICATION ACCESS
+ 
+-- IMPORTANT:
+--   * profiles.id is the real Supabase auth.users.id UUID.
+--   * Do not use custom IDs such as "usr-xxxx" in profile_id/id columns.
+--   * Application server must use SUPABASE_SERVICE_ROLE_KEY securely.
+--   * Never expose the service-role key in browser code.
+--   * Browser users get only their own profile via RLS.
+--   * Existing data is preserved; this section does not drop tables or rows.
+
+-- Ensure the canonical status enum exists (the main schema creates it above).
+DO $medprep$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_type t
+        JOIN pg_namespace n ON n.oid = t.typnamespace
+        WHERE n.nspname = 'public'
+          AND t.typname = 'account_status'
+    ) THEN
+        CREATE TYPE public.account_status
+            AS ENUM ('ACTIVE', 'SUSPENDED', 'PENDING', 'ARCHIVED');
+    END IF;
+END
+$medprep$;
+
+-- Bring profiles to the canonical schema. Keep status (not account_status)
+-- as the profile column, matching the DDL and the rest of the application schema.
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL DEFAULT 'MedPrep Candidate',
+    phone TEXT,
+    avatar_path TEXT,
+    preferred_interface_language TEXT NOT NULL DEFAULT 'en',
+    status public.account_status NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.profiles
+    ADD COLUMN IF NOT EXISTS full_name TEXT,
+    ADD COLUMN IF NOT EXISTS phone TEXT,
+    ADD COLUMN IF NOT EXISTS avatar_path TEXT,
+    ADD COLUMN IF NOT EXISTS preferred_interface_language TEXT NOT NULL DEFAULT 'en',
+    ADD COLUMN IF NOT EXISTS status public.account_status NOT NULL DEFAULT 'ACTIVE',
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+
+UPDATE public.profiles
+SET full_name = COALESCE(NULLIF(BTRIM(full_name), ''), 'MedPrep Candidate'),
+    preferred_interface_language =
+        COALESCE(NULLIF(BTRIM(preferred_interface_language), ''), 'en'),
+    updated_at = COALESCE(updated_at, now())
+WHERE full_name IS NULL
+   OR BTRIM(full_name) = ''
+   OR preferred_interface_language IS NULL
+   OR BTRIM(preferred_interface_language) = ''
+   OR updated_at IS NULL;
+
+ALTER TABLE public.profiles
+    ALTER COLUMN full_name SET DEFAULT 'MedPrep Candidate',
+    ALTER COLUMN full_name SET NOT NULL,
+    ALTER COLUMN preferred_interface_language SET DEFAULT 'en',
+    ALTER COLUMN preferred_interface_language SET NOT NULL,
+    ALTER COLUMN status SET DEFAULT 'ACTIVE',
+    ALTER COLUMN status SET NOT NULL;
+
+-- Validate UUID type before enforcing the Supabase Auth relationship.
+DO $medprep$
+DECLARE
+    v_id_type TEXT;
+    v_orphan_count BIGINT;
+    v_has_auth_fk BOOLEAN;
+BEGIN
+    SELECT format_type(a.atttypid, a.atttypmod)
+      INTO v_id_type
+    FROM pg_attribute a
+    WHERE a.attrelid = 'public.profiles'::regclass
+      AND a.attname = 'id'
+      AND NOT a.attisdropped;
+
+    IF v_id_type IS DISTINCT FROM 'uuid' THEN
+        RAISE EXCEPTION
+            'MedPrep schema check failed: public.profiles.id must be UUID; found %',
+            COALESCE(v_id_type, '<missing>');
+    END IF;
+
+    SELECT COUNT(*)
+      INTO v_orphan_count
+    FROM public.profiles p
+    LEFT JOIN auth.users u ON u.id = p.id
+    WHERE u.id IS NULL;
+
+    IF v_orphan_count > 0 THEN
+        RAISE EXCEPTION
+            'MedPrep schema check failed: % profile row(s) do not match auth.users. Resolve orphan profile IDs before adding the Auth foreign key; no rows were deleted.',
+            v_orphan_count;
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1
+        FROM pg_constraint c
+        WHERE c.contype = 'f'
+          AND c.conrelid = 'public.profiles'::regclass
+          AND c.confrelid = 'auth.users'::regclass
+          AND c.conkey = ARRAY[
+              (SELECT attnum
+               FROM pg_attribute
+               WHERE attrelid = 'public.profiles'::regclass
+                 AND attname = 'id'
+                 AND NOT attisdropped)
+          ]::smallint[]
+          AND c.confkey = ARRAY[
+              (SELECT attnum
+               FROM pg_attribute
+               WHERE attrelid = 'auth.users'::regclass
+                 AND attname = 'id'
+                 AND NOT attisdropped)
+          ]::smallint[]
+    ) INTO v_has_auth_fk;
+
+    IF NOT v_has_auth_fk THEN
+        ALTER TABLE public.profiles
+            ADD CONSTRAINT profiles_id_fkey
+            FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+    END IF;
+END
+$medprep$;
+
+-- Create missing profiles for existing Auth users. Existing profile data is kept.
+INSERT INTO public.profiles (
+    id,
+    full_name,
+    phone,
+    avatar_path,
+    status
+)
+SELECT
+    u.id,
+    COALESCE(
+        NULLIF(BTRIM(u.raw_user_meta_data->>'full_name'), ''),
+        NULLIF(BTRIM(u.raw_user_meta_data->>'name'), ''),
+        NULLIF(split_part(COALESCE(u.email, ''), '@', 1), ''),
+        'MedPrep Candidate'
+    ),
+    NULLIF(BTRIM(u.raw_user_meta_data->>'phone'), ''),
+    NULLIF(BTRIM(u.raw_user_meta_data->>'avatar_url'), ''),
+    'ACTIVE'::public.account_status
+FROM auth.users u
+ON CONFLICT (id) DO NOTHING;
+
+-- Canonical trigger: profile.id always comes from the inserted Auth row (NEW.id).
+CREATE OR REPLACE FUNCTION public.handle_new_user_provisioning()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+    INSERT INTO public.profiles (
+        id,
+        full_name,
+        phone,
+        avatar_path,
+        status
+    )
+    VALUES (
+        NEW.id,
+        COALESCE(
+            NULLIF(BTRIM(NEW.raw_user_meta_data->>'full_name'), ''),
+            NULLIF(BTRIM(NEW.raw_user_meta_data->>'name'), ''),
+            NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+            'MedPrep Candidate'
+        ),
+        NULLIF(BTRIM(NEW.raw_user_meta_data->>'phone'), ''),
+        NULLIF(BTRIM(NEW.raw_user_meta_data->>'avatar_url'), ''),
+        'ACTIVE'::public.account_status
+    )
+    ON CONFLICT (id) DO UPDATE
+    SET
+        full_name = CASE
+            WHEN EXCLUDED.full_name <> 'MedPrep Candidate'
+                THEN EXCLUDED.full_name
+            ELSE public.profiles.full_name
+        END,
+        phone = COALESCE(EXCLUDED.phone, public.profiles.phone),
+        avatar_path = COALESCE(EXCLUDED.avatar_path, public.profiles.avatar_path),
+        updated_at = pg_catalog.now();
+
+    RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_new_user_provisioning();
+
+-- RLS: profile rows are visible/editable only by their owner or platform admin.
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Profiles: Users read own profile or staff view"
+    ON public.profiles;
+CREATE POLICY "Profiles: Users read own profile or staff view"
+ON public.profiles
+FOR SELECT
+TO authenticated
+USING (
+    id = (SELECT auth.uid())
+    OR public.is_platform_admin()
+);
+
+DROP POLICY IF EXISTS "Profiles: Users update own profile"
+    ON public.profiles;
+CREATE POLICY "Profiles: Users update own profile"
+ON public.profiles
+FOR UPDATE
+TO authenticated
+USING (
+    id = (SELECT auth.uid())
+    OR public.is_platform_admin()
+)
+WITH CHECK (
+    id = (SELECT auth.uid())
+    OR public.is_platform_admin()
+);
+
+-- Do not allow browser clients to create/delete profile rows directly.
+-- Auth trigger provisions profiles; trusted backend service_role can administer them.
+
+-- Private buckets: the trusted backend creates short-lived signed URLs and performs
+-- upload/delete operations with its server-only service-role credential.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES
+    ('resources', 'resources', false, 104857600,
+        ARRAY['application/pdf', 'video/mp4', 'image/jpeg', 'image/png', 'image/webp', 'text/plain']),
+    ('documents', 'documents', false, 20971520,
+        ARRAY['application/pdf', 'image/jpeg', 'image/png']),
+    ('questions', 'questions', false, 10485760,
+        ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])
+ON CONFLICT (id) DO UPDATE
+SET
+    public = false,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+-- Remove the earlier broad authenticated storage policies. They allowed any
+-- authenticated account to read every resource object or upload any document.
+DROP POLICY IF EXISTS "Storage: Authenticated read authorized resources"
+    ON storage.objects;
+DROP POLICY IF EXISTS "Storage: Authenticated upload verification documents"
+    ON storage.objects;
+
+-- Backend access: service_role bypasses RLS. Grant schema/table privileges to that
+-- server role; keep anon/authenticated browser access constrained by RLS.
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT ALL PRIVILEGES ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT ALL PRIVILEGES ON SEQUENCES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+    GRANT EXECUTE ON FUNCTIONS TO service_role;
+
+-- Authenticated browser users may read/update only their own profile (RLS above).
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+
+-- Refresh PostgREST's schema cache after the profile/schema alignment.
+NOTIFY pgrst, 'reload schema';
+
+-- Final verification result: these queries should return the canonical profile shape.
+DO $medprep$
+DECLARE
+    v_bad_profile_ids BIGINT;
+BEGIN
+    SELECT COUNT(*)
+      INTO v_bad_profile_ids
+    FROM public.profiles p
+    LEFT JOIN auth.users u ON u.id = p.id
+    WHERE u.id IS NULL;
+
+    IF v_bad_profile_ids <> 0 THEN
+        RAISE EXCEPTION
+            'MedPrep verification failed: % profile rows are not linked to auth.users',
+            v_bad_profile_ids;
+    END IF;
+END
+$medprep$;
+
+COMMIT;

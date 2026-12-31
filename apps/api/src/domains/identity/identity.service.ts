@@ -15,8 +15,13 @@ import {
   UpdateProfileInput,
   ExamTrackCode,
 } from "@MedPrep/api-contracts";
-import { createSupabaseAdminClient } from "@MedPrep/database";
-import { env, formatSupabaseErrorMessage, isSupabaseConfigured } from "../../config/env";
+import { createSupabaseAdminClient, createSupabaseUserClient } from "@MedPrep/database";
+import {
+  env,
+  formatSupabaseErrorMessage,
+  isSupabaseAuthConfigured,
+  isSupabaseConfigured,
+} from "../../config/env";
 import { IdentityRepository, getIdentityRepository } from "./identity.repository";
 import { getPlatformRepository } from "../platform/platform.repository";
 import { logger } from "../../infrastructure/logging/logger";
@@ -27,8 +32,28 @@ export class IdentityService {
   constructor(private readonly repository: IdentityRepository = getIdentityRepository()) {}
 
   async authenticateWithCredentials(input: LoginCredentialsInput): Promise<AuthLoginResponseDto> {
+    const emailNormalized = input.email.trim().toLowerCase();
+
+    if (isSupabaseAuthConfigured()) {
+      const supabase = createSupabaseUserClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailNormalized,
+        password: input.password,
+      });
+
+      if (error || !data.user || !data.session?.access_token) {
+        throw new Error("Invalid email or password.");
+      }
+
+      const metaRole =
+        (data.user.app_metadata?.role as CurrentUserDto["role"] | undefined) ||
+        (data.user.user_metadata?.role as CurrentUserDto["role"] | undefined);
+      const dto = await this.getCurrentUser(data.user.id, data.user.email, metaRole);
+      return { token: data.session.access_token, user: dto };
+    }
+
     const platformRepo = getPlatformRepository();
-    const matched = await platformRepo.verifyUserCredentials(input.email, input.password);
+    const matched = await platformRepo.verifyUserCredentials(emailNormalized, input.password);
     if (!matched) {
       throw new Error("Invalid email or password.");
     }
@@ -165,8 +190,20 @@ export class IdentityService {
       await platformRepo.markInitialPortalAdminSetupCompleted();
     }
 
-    const dto = await this.getCurrentUser(created.id, created.email);
-    return { token: created.id, user: dto };
+    let sessionToken = created.id;
+    if (isSupabaseAuthConfigured()) {
+      const supabase = createSupabaseUserClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+      const { data: loginData } = await supabase.auth.signInWithPassword({
+        email: input.email.trim().toLowerCase(),
+        password: input.password,
+      });
+      if (loginData.session?.access_token) {
+        sessionToken = loginData.session.access_token;
+      }
+    }
+
+    const dto = await this.getCurrentUser(created.id, created.email, input.role);
+    return { token: sessionToken, user: dto };
   }
 
   async deleteOwnAccount(input: DeleteOwnAccountInput): Promise<{ deleted: true }> {

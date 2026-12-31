@@ -362,9 +362,11 @@ export const AdminControlPage: React.FC = () => {
 
           <div className="lg:col-span-8 space-y-2">
             {users.map((u) => {
+              const currentEmail = (currentUser?.email || "").toLowerCase();
+              const rowEmail = (u.email || "").toLowerCase();
               const isSelf =
                 currentUser?.id === u.id ||
-                currentUser?.email.toLowerCase() === u.email.toLowerCase();
+                (Boolean(currentEmail) && currentEmail === rowEmail);
               const isAdminAccount =
                 u.role === "PLATFORM_ADMIN" || u.role === "INSTITUTE_ADMIN";
               return (
@@ -408,7 +410,8 @@ export const AdminControlPage: React.FC = () => {
                       )}
                     </div>
                     <div className="text-slate-500 mt-0.5">
-                      {u.email} &bull; Tracks: {u.examTracks.join(", ")}
+                      {u.email || "No email"} &bull; Tracks:{" "}
+                      {Array.isArray(u.examTracks) ? u.examTracks.join(", ") : "—"}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
