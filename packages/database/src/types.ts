@@ -108,7 +108,7 @@ export interface Database {
           id: string;
           email: string;
           full_name: string | null;
-          account_status: AccountStatus;
+          status: AccountStatus;
           created_at: string;
           updated_at: string;
         };

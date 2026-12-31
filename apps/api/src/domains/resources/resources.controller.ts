@@ -50,9 +50,10 @@ export class ResourcesController {
       res.status(200).json(response);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to list resources";
-      res.status(500).json({
+      const isConfigErr = /Supabase configuration error|Invalid API key/i.test(message);
+      res.status(isConfigErr ? 503 : 500).json({
         success: false,
-        error: { code: "INTERNAL_ERROR", message },
+        error: { code: isConfigErr ? "SUPABASE_CONFIG_ERROR" : "INTERNAL_ERROR", message },
         timestamp: new Date().toISOString(),
       });
     }
@@ -251,6 +252,7 @@ export class ResourcesController {
       const storagePath = String(req.query.path || "");
       const expiresEpoch = Number(req.query.expires || 0);
       const signature = String(req.query.sig || "");
+      const bucketId = String(req.query.bucket || "resources");
 
       if (!storagePath || !expiresEpoch || !signature) {
         res.status(403).json({
@@ -261,7 +263,7 @@ export class ResourcesController {
         return;
       }
 
-      this.service.verifySignedUrlAccess(storagePath, expiresEpoch, signature);
+      this.service.verifySignedUrlAccess(storagePath, expiresEpoch, signature, Date.now(), bucketId);
 
       res.status(200).json({
         success: true,

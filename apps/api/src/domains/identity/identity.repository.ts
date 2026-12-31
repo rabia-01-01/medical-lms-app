@@ -7,7 +7,7 @@ import {
   AccountStatus,
   createSupabaseAdminClient,
 } from "@MedPrep/database";
-import { env } from "../../config/env";
+import { env, isSupabaseConfigured } from "../../config/env";
 
 export interface LearnerAccessWithDetails {
   id: string;
@@ -159,7 +159,7 @@ export class InMemoryIdentityRepository implements IdentityRepository {
       id: "usr-demo-neet",
       email: "neet.aspirant@medprep.app",
       full_name: "NEET Aspirant (Rahul)",
-      account_status: "ACTIVE",
+      status: "ACTIVE",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
@@ -179,7 +179,7 @@ export class InMemoryIdentityRepository implements IdentityRepository {
       id: "usr-demo-imat",
       email: "imat.aspirant@medprep.app",
       full_name: "IMAT Aspirant (Marco)",
-      account_status: "ACTIVE",
+      status: "ACTIVE",
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
@@ -209,7 +209,7 @@ export class InMemoryIdentityRepository implements IdentityRepository {
       id: "usr-demo-faculty",
       email: "faculty@apex.medprep.app",
       full_name: "Dr. Ananya Sharma (Faculty)",
-      account_status: "ACTIVE",
+      status: "ACTIVE",
       created_at: now,
       updated_at: now,
     });
@@ -247,7 +247,7 @@ export class InMemoryIdentityRepository implements IdentityRepository {
       id: "usr-demo-admin",
       email: "admin@medprep.app",
       full_name: "Platform & Academic Admin",
-      account_status: "ACTIVE",
+      status: "ACTIVE",
       created_at: now,
       updated_at: now,
     });
@@ -297,7 +297,7 @@ export class InMemoryIdentityRepository implements IdentityRepository {
       id: profile.id,
       email: profile.email,
       full_name: profile.full_name ?? existing?.full_name ?? null,
-      account_status: profile.account_status ?? existing?.account_status ?? "ACTIVE",
+      status: profile.status ?? existing?.status ?? "ACTIVE",
       created_at: existing?.created_at ?? now,
       updated_at: now,
     };
@@ -437,23 +437,40 @@ export class SupabaseIdentityRepository implements IdentityRepository {
   async upsertProfile(
     profile: Database["public"]["Tables"]["profiles"]["Insert"],
   ): Promise<Database["public"]["Tables"]["profiles"]["Row"]> {
+    // Only send columns that actually exist in public.profiles (0002_create_identity_and_roles.sql).
+    // Email is stored in auth.users, not in public.profiles.
+    const dbPayload = {
+      id: profile.id,
+      full_name: profile.full_name || profile.email || "User",
+      status: profile.status ?? "ACTIVE",
+    };
     const { data, error } = await (this.supabase.from("profiles") as any)
-      .upsert(profile)
+      .upsert(dbPayload)
       .select("*")
       .single();
 
     if (error || !data) {
       throw new Error(`Failed to upsert profile: ${error?.message}`);
     }
-    return data;
+    return {
+      ...data,
+      email: profile.email ?? "",
+    };
   }
 
   async updateProfile(
     profileId: string,
     updates: Database["public"]["Tables"]["profiles"]["Update"],
   ): Promise<Database["public"]["Tables"]["profiles"]["Row"]> {
+    const dbUpdates: Record<string, unknown> = {};
+    if (updates.full_name !== undefined && updates.full_name !== null) {
+      dbUpdates.full_name = updates.full_name;
+    }
+    if (updates.status !== undefined) {
+      dbUpdates.status = updates.status;
+    }
     const { data, error } = await (this.supabase.from("profiles") as any)
-      .update(updates)
+      .update(dbUpdates)
       .eq("id", profileId)
       .select("*")
       .single();
@@ -461,7 +478,10 @@ export class SupabaseIdentityRepository implements IdentityRepository {
     if (error || !data) {
       throw new Error(`Failed to update profile: ${error?.message}`);
     }
-    return data;
+    return {
+      ...data,
+      email: updates.email ?? "",
+    };
   }
 
   async getExamTrackByCode(
@@ -597,13 +617,7 @@ export function getIdentityRepository(): IdentityRepository {
     return cachedRepository;
   }
 
-  const hasValidSupabase =
-    env.SUPABASE_URL &&
-    env.SUPABASE_SERVICE_ROLE_KEY &&
-    !env.SUPABASE_URL.includes("localhost") &&
-    env.SUPABASE_SERVICE_ROLE_KEY !== "your-supabase-service-role-key";
-
-  if (hasValidSupabase) {
+  if (isSupabaseConfigured()) {
     const supabase = createSupabaseAdminClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
     cachedRepository = new SupabaseIdentityRepository(supabase);
   } else {

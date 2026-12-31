@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { createSupabaseAdminClient, SupabaseClient } from "@MedPrep/database";
-import { env } from "../../config/env";
+import { env, formatSupabaseErrorMessage, isSupabaseConfigured } from "../../config/env";
 
 export const MAX_SIGNED_URL_TTL_SECONDS = 60;
 
@@ -11,6 +11,17 @@ export interface SignedUrlResult {
 }
 
 export interface StorageClient {
+  readonly provider: "supabase" | "local";
+
+  uploadFile(
+    bucketId: string,
+    storagePath: string,
+    content: Buffer,
+    contentType: string,
+  ): Promise<{ path: string }>;
+
+  deleteFile(bucketId: string, storagePath: string): Promise<void>;
+
   createSignedUrl(
     bucketId: string,
     storagePath: string,
@@ -23,15 +34,18 @@ export interface StorageClient {
     expiresEpochSeconds: number,
     signature: string,
     nowMs?: number,
+    bucketId?: string,
   ): { valid: boolean; reason?: "EXPIRED" | "INVALID_SIGNATURE" };
 }
 
 export class LocalSignedStorageClient implements StorageClient {
+  public readonly provider = "local" as const;
   private readonly signingSecret: string;
   private readonly baseUrl: string;
+  private readonly objects = new Map<string, { content: Buffer; contentType: string }>();
 
   constructor(
-    signingSecret = process.env.STORAGE_SIGNING_SECRET || "medprep-local-storage-hmac-secret",
+    signingSecret = env.STORAGE_SIGNING_SECRET,
     baseUrl = `http://localhost:${env.PORT}/api/v1/resources/signed-download`,
   ) {
     this.signingSecret = signingSecret;
@@ -42,6 +56,20 @@ export class LocalSignedStorageClient implements StorageClient {
     const ttl = requestedSeconds ?? MAX_SIGNED_URL_TTL_SECONDS;
     if (ttl <= 0) return 1;
     return Math.min(ttl, MAX_SIGNED_URL_TTL_SECONDS);
+  }
+
+  async uploadFile(
+    bucketId: string,
+    storagePath: string,
+    content: Buffer,
+    contentType: string,
+  ): Promise<{ path: string }> {
+    this.objects.set(`${bucketId}:${storagePath}`, { content, contentType });
+    return { path: storagePath };
+  }
+
+  async deleteFile(bucketId: string, storagePath: string): Promise<void> {
+    this.objects.delete(`${bucketId}:${storagePath}`);
   }
 
   async createSignedUrl(
@@ -100,14 +128,43 @@ export class LocalSignedStorageClient implements StorageClient {
 }
 
 export class SupabaseStorageClient implements StorageClient {
+  public readonly provider = "supabase" as const;
   private client: SupabaseClient<Record<string, unknown>>;
-  private fallbackVerifier = new LocalSignedStorageClient();
 
   constructor() {
     this.client = createSupabaseAdminClient(
       env.SUPABASE_URL,
       env.SUPABASE_SERVICE_ROLE_KEY,
     ) as unknown as SupabaseClient<Record<string, unknown>>;
+  }
+
+  async uploadFile(
+    bucketId: string,
+    storagePath: string,
+    content: Buffer,
+    contentType: string,
+  ): Promise<{ path: string }> {
+    const { data, error } = await this.client.storage
+      .from(bucketId)
+      .upload(storagePath, content, {
+        contentType,
+        upsert: false,
+      });
+
+    if (error || !data?.path) {
+      throw new Error(
+        formatSupabaseErrorMessage(error?.message || "Failed to upload file to Supabase Storage"),
+      );
+    }
+
+    return { path: data.path };
+  }
+
+  async deleteFile(bucketId: string, storagePath: string): Promise<void> {
+    const { error } = await this.client.storage.from(bucketId).remove([storagePath]);
+    if (error) {
+      throw new Error(formatSupabaseErrorMessage(error.message));
+    }
   }
 
   async createSignedUrl(
@@ -122,7 +179,11 @@ export class SupabaseStorageClient implements StorageClient {
       .createSignedUrl(storagePath, ttl);
 
     if (error || !data?.signedUrl) {
-      throw new Error(error?.message || "Failed to generate signed URL from Supabase Storage");
+      throw new Error(
+        formatSupabaseErrorMessage(
+          error?.message || "Failed to generate signed URL from Supabase Storage",
+        ),
+      );
     }
 
     return {
@@ -133,29 +194,20 @@ export class SupabaseStorageClient implements StorageClient {
   }
 
   verifySignedToken(
-    storagePath: string,
-    expiresEpochSeconds: number,
-    signature: string,
-    nowMs = Date.now(),
+    _storagePath: string,
+    _expiresEpochSeconds: number,
+    _signature: string,
   ): { valid: boolean; reason?: "EXPIRED" | "INVALID_SIGNATURE" } {
-    return this.fallbackVerifier.verifySignedToken(
-      storagePath,
-      expiresEpochSeconds,
-      signature,
-      nowMs,
-    );
+    // Supabase Storage signed URLs are verified directly by Supabase Storage endpoints,
+    // never by the local HMAC verifier.
+    return { valid: false, reason: "INVALID_SIGNATURE" };
   }
 }
 
 let sharedStorageClient: StorageClient | null = null;
 
 export function getStorageClient(): StorageClient {
-  const isConfigured =
-    Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY !== "dummy-service-role-key" &&
-    process.env.NODE_ENV !== "test";
-
-  if (isConfigured) {
+  if (isSupabaseConfigured()) {
     return new SupabaseStorageClient();
   }
 

@@ -76,6 +76,7 @@ export const PortalSignupRoleEnum = z.enum([
   'STUDENT',
   'FACULTY',
   'CONSULTANT_AGENT',
+  'INSTITUTE_ADMIN',
   'PLATFORM_ADMIN',
 ]);
 export type PortalSignupRole = z.infer<typeof PortalSignupRoleEnum>;

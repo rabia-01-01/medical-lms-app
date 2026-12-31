@@ -41,6 +41,7 @@ export interface PlatformRepository {
   createAdminUser(
     input: AdminCreateUserInput,
     initialStatus?: AdminUserDto["status"],
+    explicitId?: string,
   ): Promise<AdminUserDto>;
   updateAdminUserStatus(
     userId: string,
@@ -526,6 +527,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
   async createAdminUser(
     input: AdminCreateUserInput,
     initialStatus: AdminUserDto["status"] = "ACTIVE",
+    explicitId?: string,
   ): Promise<AdminUserDto> {
     const emailLower = input.email.trim().toLowerCase();
     const existing = await this.getAdminUserByEmail(emailLower);
@@ -533,7 +535,7 @@ export class InMemoryPlatformRepository implements PlatformRepository {
       throw new Error(`An account with email '${emailLower}' already exists.`);
     }
 
-    const id = `usr-${crypto.randomUUID().slice(0, 8)}`;
+    const id = explicitId || crypto.randomUUID();
     const generatedRef =
       input.role === "CONSULTANT_AGENT"
         ? input.referralCode?.trim().toUpperCase() || `REF_${id.slice(-4).toUpperCase()}`
@@ -573,7 +575,10 @@ export class InMemoryPlatformRepository implements PlatformRepository {
       this.passwordHashes.delete(emailKey);
       this.resetRequests.delete(emailKey);
       this.resetCodes.delete(emailKey);
-      if (target.role === "PLATFORM_ADMIN" && target.id !== "usr-demo-admin") {
+      if (
+        (target.role === "PLATFORM_ADMIN" || target.role === "INSTITUTE_ADMIN") &&
+        target.id !== "usr-demo-admin"
+      ) {
         this.initialPortalAdminSetupCompleted = false;
       }
     }
@@ -679,7 +684,9 @@ export class InMemoryPlatformRepository implements PlatformRepository {
     }
     await this.deleteAdminUser(userId);
     const hasEnrolledPlatformAdmin = Array.from(this.adminUsers.values()).some(
-      (u) => u.role === "PLATFORM_ADMIN" && u.id !== "usr-demo-admin",
+      (u) =>
+        (u.role === "PLATFORM_ADMIN" || u.role === "INSTITUTE_ADMIN") &&
+        u.id !== "usr-demo-admin",
     );
     if (!hasEnrolledPlatformAdmin) {
       this.initialPortalAdminSetupCompleted = false;

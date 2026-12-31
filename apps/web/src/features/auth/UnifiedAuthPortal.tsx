@@ -9,7 +9,6 @@ import {
 } from "../../shared/auth/supabase";
 import { apiClient, type ClientUserRole } from "../../shared/api/client";
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
   Briefcase,
@@ -17,7 +16,6 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
-  Globe,
   GraduationCap,
   Lock,
   Mail,
@@ -31,7 +29,7 @@ interface UnifiedAuthPortalProps {
   defaultTab?: "SIGN_IN" | "REGISTER";
 }
 
-type PortalView = "SIGN_IN" | "REGISTER" | "FORGOT_PASSWORD" | "DELETE_ACCOUNT" | "GOOGLE_PICKER";
+type PortalView = "SIGN_IN" | "REGISTER" | "FORGOT_PASSWORD" | "DELETE_ACCOUNT";
 
 const GoogleIcon: React.FC = () => (
   <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -54,58 +52,6 @@ const GoogleIcon: React.FC = () => (
   </svg>
 );
 
-const DEMO_ACCOUNTS: Array<{
-  id: string;
-  email: string;
-  fullName: string;
-  role: ClientUserRole;
-  label: string;
-  tracks: ExamTrackCode[];
-  referralCode?: string | null;
-}> = [
-    {
-      id: "usr-demo-neet",
-      email: "neet.aspirant@medprep.app",
-      fullName: "NEET Aspirant (Rahul)",
-      role: "STUDENT",
-      label: "NEET Student",
-      tracks: ["NEET_UG"],
-    },
-    {
-      id: "usr-demo-imat",
-      email: "imat.aspirant@medprep.app",
-      fullName: "IMAT Aspirant (Marco)",
-      role: "STUDENT",
-      label: "IMAT Student",
-      tracks: ["IMAT"],
-    },
-    {
-      id: "usr-demo-faculty",
-      email: "faculty@apex.medprep.app",
-      fullName: "Dr. Ananya Sharma (Faculty)",
-      role: "FACULTY",
-      label: "Faculty",
-      tracks: ["NEET_UG", "IMAT"],
-    },
-    {
-      id: "usr-demo-consultant",
-      email: "consultant@medprep.app",
-      fullName: "Priya Nair (Consultant Agent)",
-      role: "CONSULTANT_AGENT",
-      label: "Consultant",
-      tracks: ["NEET_UG", "IMAT"],
-      referralCode: "APEX2026",
-    },
-    {
-      id: "usr-demo-admin",
-      email: "admin@medprep.app",
-      fullName: "Platform & Academic Admin",
-      role: "PLATFORM_ADMIN",
-      label: "Admin",
-      tracks: ["NEET_UG", "IMAT"],
-    },
-  ];
-
 export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab = "SIGN_IN" }) => {
   const { login, isLoading } = useAuth();
   const navigate = useNavigate();
@@ -114,7 +60,6 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
   const [view, setView] = useState<PortalView>(defaultTab === "REGISTER" ? "REGISTER" : "SIGN_IN");
   const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
   const [adminSetupAvailable, setAdminSetupAvailable] = useState<boolean>(true);
-  const [showDemoTray, setShowDemoTray] = useState<boolean>(false);
 
   // Sign-In state
   const [email, setEmail] = useState("");
@@ -133,7 +78,6 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
   });
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [googleEmail, setGoogleEmail] = useState("");
 
   // Multi-step Registration state
   const [selectedRole, setSelectedRole] = useState<PortalSignupRole>("STUDENT");
@@ -152,7 +96,6 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
   const [resetMode, setResetMode] = useState<"REQUEST" | "CODE">("REQUEST");
   const [resetEmail, setResetEmail] = useState("");
   const [resetCode, setResetCode] = useState("");
-  const [issuedResetCode, setIssuedResetCode] = useState<string | null>(null);
   const [resetPassword, setResetPassword] = useState("");
   const [deleteEmail, setDeleteEmail] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
@@ -160,86 +103,23 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/dashboard";
 
   useEffect(() => {
-    if (!localStorage.getItem("medprep_fresh_start_reset_v2")) {
-      try {
-        localStorage.setItem("medprep_admin_users", "[]");
-        localStorage.setItem("medprep_fallback_passwords_v1", "{}");
-        localStorage.setItem("medprep_reset_requests_v1", "[]");
-        localStorage.setItem("medprep_reset_codes_v1", "{}");
-        localStorage.setItem(
-          "medprep_deleted_admin_user_emails_v1",
-          JSON.stringify([
-            "admin@medprep.app",
-            "faculty@apex.medprep.app",
-            "consultant@medprep.app",
-            "neet.aspirant@medprep.app",
-            "imat.aspirant@medprep.app",
-          ]),
-        );
-        localStorage.removeItem("medprep_active_session_user");
-        localStorage.removeItem("medprep_auth_token");
-        localStorage.removeItem("medprep_user_role");
-        localStorage.removeItem("medprep_active_track");
-        localStorage.removeItem("medprep_initial_admin_registered");
-        localStorage.setItem("medprep_fresh_start_reset_v2", "true");
-      } catch {
-        // ignore storage cleanup errors
-      }
-    }
+    let cancelled = false;
 
     apiClient
       .getAdminSetupStatus()
-      .then((res) => setAdminSetupAvailable(res.adminSetupAvailable))
+      .then((res) => {
+        if (!cancelled) setAdminSetupAvailable(res.adminSetupAvailable === true);
+      })
       .catch((error) => {
-        // Fail closed: if the server cannot confirm setup status, do not expose
-        // first-admin registration based on a browser-controlled value.
         console.error("Could not load admin setup status:", error);
-        setAdminSetupAvailable(false);
+        // Fail closed. Never infer setup availability from localStorage.
+        if (!cancelled) setAdminSetupAvailable(false);
       });
-  }, []);
 
-  const signInAccountSession = async (preset: {
-    id: string;
-    email: string;
-    fullName: string;
-    role: ClientUserRole;
-    tracks: ExamTrackCode[];
-    referralCode?: string | null;
-  }) => {
-    const primaryTrack = preset.tracks[0] || "NEET_UG";
-    const sessionUser = {
-      id: preset.id,
-      email: preset.email,
-      fullName: preset.fullName,
-      phone: null,
-      avatarPath: null,
-      preferredInterfaceLanguage: "en",
-      role: preset.role,
-      referralCode: preset.referralCode ?? null,
-      status: "ACTIVE" as const,
-      activeTracks: preset.tracks.length > 0 ? preset.tracks : ["NEET_UG" as const],
-      examAccesses: (preset.tracks.length > 0 ? preset.tracks : ["NEET_UG" as const]).map(
-        (trk) => ({
-          id: `acc-${preset.id}-${trk.toLowerCase()}`,
-          profileId: preset.id,
-          examTrackId: trk === "NEET_UG" ? "trk-neet-ug-001" : "trk-imat-002",
-          examTrackCode: trk,
-          examVersionId: trk === "NEET_UG" ? "ver-neet-2026" : "ver-imat-2026",
-          examYear: 2026,
-          accessSource:
-            preset.role === "STUDENT" ? ("PERSONAL" as const) : ("INSTITUTION" as const),
-          institutionId: preset.role === "STUDENT" ? null : "inst-apex-medical",
-          status: "ACTIVE" as const,
-          validFrom: new Date().toISOString(),
-          validUntil: null,
-        }),
-      ),
-      memberships: [],
+    return () => {
+      cancelled = true;
     };
-    localStorage.setItem("medprep_active_session_user", JSON.stringify(sessionUser));
-    localStorage.setItem("medprep_active_track", primaryTrack);
-    await login(preset.email, preset.id, primaryTrack, preset.role);
-  };
+  }, []);
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,6 +149,7 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
       );
 
       await login(session.user.email, session.token, track, role);
+      setPassword("");
       navigate(from, { replace: true });
     } catch (err: unknown) {
       console.error("Portal login failed:", err);
@@ -280,67 +161,32 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     }
   };
 
-  const handleQuickDemoSignIn = async (preset: (typeof DEMO_ACCOUNTS)[number]) => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    setIsSubmitting(true);
-    try {
-      await signInAccountSession(preset);
-      navigate("/dashboard", { replace: true });
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to sign in.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleGoogleSignInClick = async () => {
     setErrorMsg(null);
     setSuccessMsg(null);
-    setIsSubmitting(true);
-    try {
-      if (isSupabaseConfigured) {
-        const googleReady = await isGoogleOAuthEnabled();
-        if (googleReady) {
-          const { error } = await supabase.auth.signInWithOAuth({
-            provider: "google",
-            options: { redirectTo: `${window.location.origin}/dashboard` },
-          });
-          if (!error) return;
-        }
-      }
-      setView("GOOGLE_PICKER");
-    } catch {
-      setView("GOOGLE_PICKER");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
-  const handleGoogleEmailContinue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = googleEmail.trim().toLowerCase();
-    if (!trimmed.includes("@")) {
-      setErrorMsg("Please enter a valid Google email address.");
+    if (!isSupabaseConfigured) {
+      setErrorMsg("Google sign-in is not configured. Please use your email and password.");
       return;
     }
-    setErrorMsg(null);
+
     setIsSubmitting(true);
     try {
-      const displayName = trimmed
-        .split("@")[0]
-        .replace(/[._-]+/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-      await signInAccountSession({
-        id: `usr-google-${trimmed.replace(/[^a-z0-9]/g, "-")}`,
-        email: trimmed,
-        fullName: displayName || "Google Learner",
-        role: "STUDENT",
-        tracks: ["NEET_UG"],
+      const googleReady = await isGoogleOAuthEnabled();
+      if (!googleReady) {
+        setErrorMsg("Google OAuth is not enabled in your Supabase project. Please use email and password.");
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/dashboard` },
       });
-      navigate("/dashboard", { replace: true });
+
+      if (error) throw error;
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not sign in with Google.");
+      console.error("Google OAuth failed:", err);
+      setErrorMsg(err instanceof Error ? err.message : "Google sign-in could not be started.");
     } finally {
       setIsSubmitting(false);
     }
@@ -480,39 +326,11 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     }
   };
 
-  const handleRequestResetCode = async (e: React.FormEvent) => {
+  const handleRequestResetCode = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    setIssuedResetCode(null);
-    setIsSubmitting(true);
-    try {
-      let sentSupabaseEmail = false;
-      if (isSupabaseConfigured) {
-        try {
-          const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
-            redirectTo: `${window.location.origin}/login`,
-          });
-          if (!error) sentSupabaseEmail = true;
-        } catch {
-          // Ignore Supabase error and still try backend 1-time reset code
-        }
-      }
-
-      const res = await apiClient.requestPasswordReset({ email: resetEmail.trim() });
-      setIssuedResetCode(res.resetCode);
-      setResetCode(res.resetCode);
-      setResetMode("CODE");
-      setSuccessMsg(
-        sentSupabaseEmail
-          ? `Reset email sent via Supabase AND 1-time reset code generated: ${res.resetCode}`
-          : `1-time reset code generated: ${res.resetCode}. Enter it below with your new password.`,
-      );
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not request password reset.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    setErrorMsg(
+      "Password recovery email delivery is not configured yet. Please contact the platform administrator to reset your password.",
+    );
   };
 
   const handleResetPasswordSubmit = async (e: React.FormEvent) => {
@@ -530,7 +348,6 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
       setPassword(resetPassword);
       setResetPassword("");
       setResetCode("");
-      setIssuedResetCode(null);
       setResetMode("REQUEST");
       setView("SIGN_IN");
       setSuccessMsg("Password updated safely. You can now sign in with your new password.");
@@ -546,44 +363,23 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     setErrorMsg(null);
     setSuccessMsg(null);
     setIsSubmitting(true);
-    const trimmedEmail = deleteEmail.trim();
-    try {
-      let deletedLocally = false;
-      try {
-        await apiClient.deleteOwnAccount({
-          email: trimmedEmail,
-          password: deletePassword,
-        });
-        deletedLocally = true;
-      } catch (localErr) {
-        if (!isSupabaseConfigured) {
-          throw localErr;
-        }
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password: deletePassword,
-        });
-        if (error || !data.user) {
-          throw localErr;
-        }
-        await supabase.auth.signOut();
-      }
 
-      if (deletedLocally || isSupabaseConfigured) {
-        localStorage.removeItem("medprep_initial_admin_registered");
-        const status = await apiClient
-          .getAdminSetupStatus()
-          .catch(() => ({ adminSetupAvailable: true }));
-        setAdminSetupAvailable(status.adminSetupAvailable);
-      }
+    try {
+      await apiClient.deleteOwnAccount({
+        email: deleteEmail.trim().toLowerCase(),
+        password: deletePassword,
+      });
+
+      // Only the backend can confirm whether an account was actually deleted.
+      const status = await apiClient.getAdminSetupStatus();
+      setAdminSetupAvailable(status.adminSetupAvailable === true);
 
       setDeleteEmail("");
       setDeletePassword("");
       setView("SIGN_IN");
-      setSuccessMsg(
-        "Account removed from the portal. Initial Admin Registration is available again if no portal admin remains.",
-      );
+      setSuccessMsg("Account deletion was confirmed by the server.");
     } catch (err: unknown) {
+      console.error("Account deletion failed:", err);
       setErrorMsg(err instanceof Error ? err.message : "Could not delete account.");
     } finally {
       setIsSubmitting(false);
@@ -817,14 +613,14 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
               <div className="h-1 rounded-full bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]" />
               <div
                 className={`h-1 rounded-full transition-colors ${regStep >= 2
-                    ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
-                    : "bg-slate-200"
+                  ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
+                  : "bg-slate-200"
                   }`}
               />
               <div
                 className={`h-1 rounded-full transition-colors ${regStep >= 3
-                    ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
-                    : "bg-slate-200"
+                  ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
+                  : "bg-slate-200"
                   }`}
               />
             </div>
@@ -852,14 +648,14 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                           setSelectedRole(card.role);
                         }}
                         className={`w-full text-left p-3 rounded-xl border transition-all flex items-start gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isSelected
-                            ? "bg-indigo-50/70 border-[#6D5DF6] shadow-[0_0_0_1px_rgba(109,93,246,0.25)]"
-                            : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                          ? "bg-indigo-50/70 border-[#6D5DF6] shadow-[0_0_0_1px_rgba(109,93,246,0.25)]"
+                          : "bg-slate-50 border-slate-200 hover:border-slate-300"
                           }`}
                       >
                         <div
                           className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isSelected
-                              ? "bg-[#6D5DF6] text-white"
-                              : "bg-white border border-slate-200 text-[#6D5DF6]"
+                            ? "bg-[#6D5DF6] text-white"
+                            : "bg-white border border-slate-200 text-[#6D5DF6]"
                             }`}
                         >
                           <Icon className="h-4 w-4" />
@@ -1126,8 +922,8 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                   setResetMode("REQUEST");
                 }}
                 className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${resetMode === "REQUEST"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
                   }`}
               >
                 Request Code
@@ -1139,8 +935,8 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                   setResetMode("CODE");
                 }}
                 className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${resetMode === "CODE"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-500 hover:text-slate-800"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-500 hover:text-slate-800"
                   }`}
               >
                 Use Reset Code
@@ -1162,17 +958,11 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                   disabled={isSubmitting}
                   className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6] hover:from-[#5D4CE6] hover:to-[#7B4BE6] disabled:opacity-50 cursor-pointer"
                 >
-                  {isSubmitting ? "Generating..." : "Send Reset Code"}
+                  Contact Support
                 </button>
               </form>
             ) : (
               <form onSubmit={handleResetPasswordSubmit} className="space-y-2.5">
-                {issuedResetCode && (
-                  <div className="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900 flex items-center justify-between">
-                    <span>1-Time Code:</span>
-                    <code className="font-mono font-bold tracking-wider">{issuedResetCode}</code>
-                  </div>
-                )}
                 <input
                   type="email"
                   required
@@ -1255,107 +1045,10 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
           </form>
         )}
 
-        {/* SCREEN: GOOGLE QUICK CONTINUE (WHEN OAUTH NOT CONFIGURED) */}
-        {view === "GOOGLE_PICKER" && (
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMsg(null);
-                setView("SIGN_IN");
-              }}
-              className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900 cursor-pointer"
-            >
-              <ArrowLeft className="h-3 w-3" /> Back to Sign In
-            </button>
-            <div className="flex items-center gap-2">
-              <GoogleIcon />
-              <h1 className="text-base font-bold text-slate-900">Continue with Google</h1>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Google OAuth is not enabled in Supabase Auth settings yet. Sign in with any Google
-              email or choose a portal profile below:
-            </p>
-            <form onSubmit={handleGoogleEmailContinue} className="flex gap-2">
-              <input
-                type="email"
-                required
-                value={googleEmail}
-                onChange={(e) => setGoogleEmail(e.target.value)}
-                placeholder="your.name@gmail.com"
-                aria-label="Google Email Address"
-                className={inputClass}
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-3 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6] hover:from-[#5D4CE6] hover:to-[#7B4BE6] shrink-0 cursor-pointer"
-              >
-                Continue
-              </button>
-            </form>
-            <div className="space-y-1.5 pt-1">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.id}
-                  type="button"
-                  onClick={() => handleQuickDemoSignIn(acct)}
-                  className="w-full text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs cursor-pointer"
-                >
-                  <span className="font-medium text-slate-900 truncate">{acct.fullName}</span>
-                  <span className="text-[10px] text-[#6D5DF6] shrink-0">{acct.email}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+
       </div>
 
-      {/* Subtle collapsible demo credentials helper below the card */}
-      <div className="mt-3 w-full max-w-[380px] text-center">
-        <button
-          type="button"
-          onClick={() => setShowDemoTray((prev) => !prev)}
-          className="text-[10px] text-slate-500 hover:text-[#6D5DF6] transition-colors cursor-pointer"
-        >
-          {showDemoTray ? "Hide Demo Accounts" : "Quick Demo Accounts (Password: MedPrep@2026)"}
-        </button>
 
-        {showDemoTray && (
-          <div className="mt-2 p-3 rounded-xl bg-white border border-slate-200 shadow-sm text-left space-y-2">
-            <div className="text-[10px] text-slate-500">
-              Click any seeded account to sign in directly or prefill credentials:
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.id}
-                  type="button"
-                  onClick={() => {
-                    if (view === "SIGN_IN") {
-                      setEmail(acct.email);
-                      setPassword("MedPrep@2026");
-                    } else {
-                      handleQuickDemoSignIn(acct);
-                    }
-                  }}
-                  className="px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[10px] text-slate-800 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {acct.tracks[0] === "NEET_UG" ? (
-                    <Activity className="h-3 w-3 text-[#6D5DF6]" />
-                  ) : (
-                    <Globe className="h-3 w-3 text-[#6D5DF6]" />
-                  )}
-                  <span>{acct.label}</span>
-                </button>
-              ))}
-            </div>
-            <div className="text-[10px] text-slate-500">
-              Default demo password: <code className="text-[#6D5DF6] font-semibold">MedPrep@2026</code>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

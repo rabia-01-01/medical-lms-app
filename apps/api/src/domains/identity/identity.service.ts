@@ -15,9 +15,13 @@ import {
   UpdateProfileInput,
   ExamTrackCode,
 } from "@MedPrep/api-contracts";
+import { createSupabaseAdminClient } from "@MedPrep/database";
+import { env, formatSupabaseErrorMessage, isSupabaseConfigured } from "../../config/env";
 import { IdentityRepository, getIdentityRepository } from "./identity.repository";
 import { getPlatformRepository } from "../platform/platform.repository";
 import { logger } from "../../infrastructure/logging/logger";
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class IdentityService {
   constructor(private readonly repository: IdentityRepository = getIdentityRepository()) {}
@@ -45,12 +49,101 @@ export class IdentityService {
 
   async registerPortalAccount(input: PortalSignupInput): Promise<AuthLoginResponseDto> {
     const platformRepo = getPlatformRepository();
-    if (input.role === "PLATFORM_ADMIN") {
+    const isInitialAdminRole =
+      input.role === "PLATFORM_ADMIN" || input.role === "INSTITUTE_ADMIN";
+
+    if (isInitialAdminRole) {
       const available = await platformRepo.isInitialPortalAdminSetupAvailable();
       if (!available) {
         throw new Error(
           "Initial Administrator setup has already been completed and is now disabled.",
         );
+      }
+    }
+
+    const initialStatus = isInitialAdminRole ? "ACTIVE" : "PENDING";
+    let authUserId: string | undefined;
+
+    if (isSupabaseConfigured()) {
+      const supabaseAdmin = createSupabaseAdminClient(
+        env.SUPABASE_URL,
+        env.SUPABASE_SERVICE_ROLE_KEY,
+      );
+
+      // 1. Create the user in Supabase Auth FIRST so auth.users(id) exists before
+      //    any public.profiles insert/upsert (enforcing profiles_id_fkey).
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        email: input.email.trim().toLowerCase(),
+        password: input.password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: input.fullName,
+          phone: input.phone ?? undefined,
+          role: input.role,
+          exam_track: input.examTrack,
+          referral_code: input.referralCode ?? undefined,
+        },
+        app_metadata: {
+          role: input.role,
+        },
+      });
+
+      if (authError || !authData.user?.id) {
+        throw new Error(
+          formatSupabaseErrorMessage(
+            authError?.message || "Failed to create Supabase Auth user.",
+          ),
+        );
+      }
+
+      // 2. Use the EXACT UUID returned by Supabase Auth everywhere.
+      authUserId = authData.user.id;
+
+      // 3. Upsert profile (compatible with handle_new_user_provisioning trigger)
+      //    using only actual public.profiles columns (id, full_name, phone, status).
+      await this.repository.upsertProfile({
+        id: authUserId,
+        email: input.email.trim().toLowerCase(),
+        full_name: input.fullName,
+        status: initialStatus,
+      });
+
+      // 4. Assign role in authoritative RBAC tables (never in profiles.role).
+      if (input.role === "PLATFORM_ADMIN") {
+        const { error: roleErr } = await (supabaseAdmin.from("platform_roles") as any).upsert(
+          {
+            profile_id: authUserId,
+            role: "PLATFORM_ADMIN",
+          },
+          { onConflict: "profile_id,role" },
+        );
+        if (roleErr) {
+          throw new Error(formatSupabaseErrorMessage(`Failed to assign platform role: ${roleErr.message}`));
+        }
+      } else if (input.role === "INSTITUTE_ADMIN") {
+        // Resolve the first active institution UUID if available
+        const { data: instRows } = await (supabaseAdmin.from("institutions") as any)
+          .select("id")
+          .limit(1);
+        const institutionUuid = (instRows as Array<{ id: string }> | null)?.[0]?.id;
+        if (institutionUuid && UUID_REGEX.test(institutionUuid)) {
+          const { error: memErr } = await (
+            supabaseAdmin.from("institution_memberships") as any
+          ).upsert(
+            {
+              institution_id: institutionUuid,
+              profile_id: authUserId,
+              role: "INSTITUTE_ADMIN",
+              status: initialStatus,
+            },
+            { onConflict: "institution_id,profile_id,role" },
+          );
+          if (memErr) {
+            throw new Error(
+              formatSupabaseErrorMessage(`Failed to assign institution role: ${memErr.message}`),
+            );
+          }
+        }
       }
     }
 
@@ -64,10 +157,11 @@ export class IdentityService {
         institutionId: input.role === "STUDENT" ? null : "inst-apex-medical",
         referralCode: input.referralCode ?? null,
       },
-      input.role === "PLATFORM_ADMIN" ? "ACTIVE" : "PENDING",
+      initialStatus,
+      authUserId,
     );
 
-    if (input.role === "PLATFORM_ADMIN") {
+    if (isInitialAdminRole) {
       await platformRepo.markInitialPortalAdminSetupCompleted();
     }
 
@@ -141,7 +235,7 @@ export class IdentityService {
         id: userId,
         email: registered?.email || email || `${userId}@placeholder.local`,
         full_name: registered?.fullName ?? null,
-        account_status: "ACTIVE",
+        status: registered?.status || "ACTIVE",
       });
     }
 
@@ -200,7 +294,7 @@ export class IdentityService {
       preferredInterfaceLanguage: "en",
       role,
       referralCode: registered?.referralCode ?? null,
-      status: registered?.status || profile.account_status,
+      status: registered?.status || profile.status,
       activeTracks,
       examAccesses: examAccessesDto,
       memberships: memberships.map((m) => ({

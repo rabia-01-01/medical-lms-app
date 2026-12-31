@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ResourceMetadataDto, SignedUrlResponseDto } from "@MedPrep/api-contracts";
 import {
   X,
@@ -64,21 +64,19 @@ export const SecureResourceViewer: React.FC<SecureResourceViewerProps> = ({
   const isExpired = secondsLeft <= 0;
   const mime = resource.file?.mimeType || "";
   const previewDataUrl = resource.file?.previewDataUrl || null;
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const objectUrl = useMemo(
+    () => (previewDataUrl ? dataUrlToBlobUrl(previewDataUrl) : null),
+    [previewDataUrl],
+  );
 
   useEffect(() => {
-    if (!previewDataUrl) {
-      setObjectUrl(null);
-      return;
-    }
-    const created = dataUrlToBlobUrl(previewDataUrl);
-    setObjectUrl(created);
     return () => {
-      if (created) URL.revokeObjectURL(created);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [previewDataUrl]);
+  }, [objectUrl]);
 
-  const mediaSrc = objectUrl || previewDataUrl;
+  const isSupabaseSignedUrl = access.signedUrl.includes(".supabase.co/storage/");
+  const mediaSrc = objectUrl || previewDataUrl || (isSupabaseSignedUrl ? access.signedUrl : null);
   const isImage = mime.startsWith("image/") || resource.resourceType === "IMAGE";
   const isPdf =
     mime === "application/pdf" || (resource.file?.fileName || "").toLowerCase().endsWith(".pdf");
@@ -335,7 +333,9 @@ export const SecureResourceViewer: React.FC<SecureResourceViewerProps> = ({
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-500 flex items-center justify-between gap-2">
                   <span className="truncate">Signed Endpoint: {access.signedUrl}</span>
-                  <span className="shrink-0 font-bold text-emerald-700">HMAC Verified</span>
+                  <span className="shrink-0 font-bold text-emerald-700">
+                    {isSupabaseSignedUrl ? "Supabase Signed URL" : "HMAC Verified"}
+                  </span>
                 </div>
               </div>
             </div>

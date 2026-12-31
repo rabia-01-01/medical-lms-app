@@ -115,7 +115,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem("medprep_active_track");
       }
     } catch (err) {
-      console.error("Failed to load user identity:", err);
+      const msg = err instanceof Error ? err.message : "";
+      if (/invalid input syntax for type uuid|unauthorized|invalid session token|expired/i.test(msg)) {
+        apiClient.setToken(null);
+        localStorage.removeItem("medprep_auth_token");
+        localStorage.removeItem("medprep_active_session_user");
+        localStorage.removeItem("medprep_user_role");
+      } else {
+        console.error("Failed to load user identity:", err);
+      }
       setUser(null);
       setActiveTrackState(null);
     } finally {
@@ -179,10 +187,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .then(({ data: { session } }) => {
           if (session) {
             syncSupabaseSession(session);
-          } else if (apiClient.getToken()) {
-            fetchIdentity();
           } else {
-            setIsLoading(false);
+            const existingToken = apiClient.getToken();
+            if (existingToken && existingToken.split(".").length !== 3) {
+              // Clear stale non-JWT tokens (e.g. legacy "usr-..." IDs)
+              apiClient.setToken(null);
+              localStorage.removeItem("medprep_auth_token");
+              localStorage.removeItem("medprep_active_session_user");
+              localStorage.removeItem("medprep_user_role");
+              setIsLoading(false);
+            } else if (existingToken) {
+              fetchIdentity();
+            } else {
+              setIsLoading(false);
+            }
           }
         })
         .catch(() => {

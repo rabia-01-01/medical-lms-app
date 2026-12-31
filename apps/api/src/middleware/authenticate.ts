@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { createSupabaseUserClient } from "@MedPrep/database";
-import { env } from "../config/env";
+import { env, isSupabaseAuthConfigured } from "../config/env";
 
 export type UserRole =
   | "PLATFORM_ADMIN"
@@ -20,14 +20,7 @@ const VALID_ROLES = new Set<UserRole>([
 ]);
 
 function isSupabaseJwtVerificationEnabled(): boolean {
-  return Boolean(
-    env.SUPABASE_URL &&
-    env.SUPABASE_ANON_KEY &&
-    !env.SUPABASE_URL.includes("localhost") &&
-    !env.SUPABASE_URL.includes("placeholder") &&
-    env.SUPABASE_ANON_KEY !== "dummy-anon-key" &&
-    env.SUPABASE_ANON_KEY !== "your-supabase-anon-key",
-  );
+  return isSupabaseAuthConfigured();
 }
 
 export interface AuthenticatedUser {
@@ -50,19 +43,24 @@ declare global {
  * Resolves user identity from trusted testing headers or Supabase JWT Authorization header.
  */
 export function authenticate(req: Request, res: Response, next: NextFunction): void {
-  // 1. Check for standard headers (used in tests or behind API gateway)
-  const headerUserId = req.headers["x-user-id"] as string;
-  const headerRole = req.headers["x-user-role"] as UserRole;
-  const headerInstId = (req.headers["x-institution-id"] as string) || null;
+  const supabaseAuthActive = isSupabaseJwtVerificationEnabled();
 
-  if (headerUserId && headerRole) {
-    req.user = {
-      id: headerUserId,
-      role: headerRole,
-      institutionId: headerInstId,
-    };
-    next();
-    return;
+  // 1. Check for gateway/test headers ONLY when live Supabase JWT verification is disabled
+  //    (prevents spoofing x-user-id / x-user-role against live Supabase).
+  if (!supabaseAuthActive) {
+    const headerUserId = req.headers["x-user-id"] as string;
+    const headerRole = req.headers["x-user-role"] as UserRole;
+    const headerInstId = (req.headers["x-institution-id"] as string) || null;
+
+    if (headerUserId && headerRole) {
+      req.user = {
+        id: headerUserId,
+        role: headerRole,
+        institutionId: headerInstId,
+      };
+      next();
+      return;
+    }
   }
 
   // 2. Check Bearer Token (Supabase JWT)
@@ -70,7 +68,17 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
   if (authHeader && authHeader.startsWith("Bearer ")) {
     const token = authHeader.substring(7).trim();
     if (token) {
-      if (isSupabaseJwtVerificationEnabled() && token.split(".").length === 3) {
+      if (supabaseAuthActive) {
+        if (token.split(".").length !== 3) {
+          res.status(401).json({
+            success: false,
+            error: {
+              code: "UNAUTHORIZED",
+              message: "Invalid session token format. Please sign in again.",
+            },
+          });
+          return;
+        }
         const supabase = createSupabaseUserClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, token);
         supabase.auth
           .getUser(token)
@@ -113,7 +121,18 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
         return;
       }
 
-      // Local/test non-JWT fallback token
+      // Local/test non-JWT fallback token (only when Supabase Auth is not configured and not production)
+      if (process.env.NODE_ENV === "production") {
+        res.status(401).json({
+          success: false,
+          error: {
+            code: "UNAUTHORIZED",
+            message: "Valid Supabase JWT bearer token required.",
+          },
+        });
+        return;
+      }
+
       req.user = {
         id: token.startsWith("usr-") ? token : "usr-auth-token-id",
         role: "FACULTY",
@@ -124,8 +143,8 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     }
   }
 
-  // Fallback for demo / development environments if configured
-  if (process.env.NODE_ENV === "development") {
+  // Fallback for offline local development ONLY when Supabase Auth is not configured
+  if (!supabaseAuthActive && process.env.NODE_ENV === "development") {
     req.user = {
       id: "usr-dev-faculty",
       role: "FACULTY",

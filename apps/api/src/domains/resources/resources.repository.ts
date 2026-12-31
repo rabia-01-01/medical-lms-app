@@ -8,7 +8,9 @@ import {
   createSupabaseAdminClient,
   SupabaseClient,
 } from "@MedPrep/database";
-import { env } from "../../config/env";
+import { env, formatSupabaseErrorMessage, isSupabaseConfigured } from "../../config/env";
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ResourceFileRecord {
   id: string;
@@ -382,7 +384,7 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
       )
       .order("created_at", { ascending: false });
 
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(formatSupabaseErrorMessage(error.message));
     return ((data || []) as Array<Record<string, unknown>>).map((row) => this.mapRow(row));
   }
 
@@ -394,19 +396,39 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
       .eq("id", resourceId)
       .maybeSingle();
 
-    if (error || !data) return null;
+    if (error) {
+      // Surface configuration/auth errors instead of swallowing them as 404
+      if (/invalid api key/i.test(error.message) || /jwt/i.test(error.message)) {
+        throw new Error(formatSupabaseErrorMessage(error.message));
+      }
+      return null;
+    }
+    if (!data) return null;
     return this.mapRow(data as Record<string, unknown>);
+  }
+
+  private async resolveExamVersionUuid(examVersionId: string | null): Promise<string | null> {
+    if (!examVersionId) return null;
+    if (UUID_REGEX.test(examVersionId)) return examVersionId;
+    // Gracefully map track slugs (e.g. "ver-neet-2026" / "ver-imat-2026") to NULL
+    // when no UUID row matches, preventing PostgreSQL invalid UUID syntax errors.
+    return null;
   }
 
   async createResource(
     input: Omit<ResourceRecord, "id" | "created_at" | "updated_at">,
   ): Promise<ResourceRecord> {
+    const resolvedExamVersionId = await this.resolveExamVersionUuid(input.exam_version_id);
+
     const { data, error } = await (this.client.from("resources") as any)
       .insert({
         content_scope: input.content_scope,
         institution_id: input.institution_id,
-        exam_version_id: input.exam_version_id,
-        syllabus_node_id: input.syllabus_node_id,
+        exam_version_id: resolvedExamVersionId,
+        syllabus_node_id:
+          input.syllabus_node_id && UUID_REGEX.test(input.syllabus_node_id)
+            ? input.syllabus_node_id
+            : null,
         title: input.title,
         description: input.description,
         resource_type: input.resource_type,
@@ -420,12 +442,14 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
       .select("*")
       .single();
 
-    if (error || !data) throw new Error(error?.message || "Failed to create resource");
+    if (error || !data) {
+      throw new Error(formatSupabaseErrorMessage(error?.message || "Failed to create resource"));
+    }
     const created = data as Record<string, unknown>;
     const resourceId = created.id as string;
 
     if (input.file) {
-      await (this.client.from("resource_files") as any).insert({
+      const { error: fileError } = await (this.client.from("resource_files") as any).insert({
         resource_id: resourceId,
         bucket_id: input.file.bucket_id,
         storage_path: input.file.storage_path,
@@ -433,15 +457,24 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
         mime_type: input.file.mime_type,
         file_size_bytes: input.file.file_size_bytes,
       });
+      if (fileError) {
+        // Roll back parent resource row so no orphaned DB record remains
+        await (this.client.from("resources") as any).delete().eq("id", resourceId);
+        throw new Error(formatSupabaseErrorMessage(fileError.message));
+      }
     }
 
     if (input.eligible_batch_ids.length > 0) {
-      await (this.client.from("resource_eligibility") as any).insert(
+      const { error: eligError } = await (this.client.from("resource_eligibility") as any).insert(
         input.eligible_batch_ids.map((batchId) => ({
           resource_id: resourceId,
           batch_id: batchId,
         })),
       );
+      if (eligError) {
+        await (this.client.from("resources") as any).delete().eq("id", resourceId);
+        throw new Error(formatSupabaseErrorMessage(eligError.message));
+      }
     }
 
     return (await this.getResourceById(resourceId))!;
@@ -548,12 +581,7 @@ export class SupabaseResourcesRepository implements ResourcesRepository {
 let sharedInMemoryResourcesRepo: InMemoryResourcesRepository | null = null;
 
 export function getResourcesRepository(): ResourcesRepository {
-  const isConfigured =
-    Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) &&
-    process.env.SUPABASE_SERVICE_ROLE_KEY !== "dummy-service-role-key" &&
-    process.env.NODE_ENV !== "test";
-
-  if (isConfigured) {
+  if (isSupabaseConfigured()) {
     return new SupabaseResourcesRepository();
   }
 

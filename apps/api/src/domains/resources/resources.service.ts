@@ -164,43 +164,75 @@ export class ResourcesService {
       throw new Error("institutionId is required for INSTITUTION-scoped resources.");
     }
 
-    const storagePath = input.fileName
-      ? `${examTrackCode.toLowerCase()}/${crypto.randomUUID()}-${input.fileName}`
+    const rawFileName = input.fileName || "";
+    const safeFileName = rawFileName ? sanitizeFileName(rawFileName) : null;
+    const resolvedMime = safeFileName ? resolveMimeType(input.mimeType, safeFileName) : null;
+    const maxBytes = 100 * 1024 * 1024; // 100 MB bucket limit
+
+    if (safeFileName && resolvedMime && !ALLOWED_RESOURCE_MIME_TYPES.has(resolvedMime)) {
+      throw new Error(`Unsupported file type "${resolvedMime}". Allowed types: PDF, MP4, JPEG, PNG, WebP, GIF, TXT, Markdown.`);
+    }
+    if (input.fileSizeBytes && input.fileSizeBytes > maxBytes) {
+      throw new Error("File exceeds the 100 MB maximum storage limit.");
+    }
+
+    const storagePath = safeFileName
+      ? `${examTrackCode.toLowerCase()}/${crypto.randomUUID()}-${safeFileName}`
       : null;
+
+    let uploadedToStorage = false;
+    let fileBuffer: Buffer | null = null;
+    if (storagePath && input.fileContentBase64 && resolvedMime) {
+      fileBuffer = Buffer.from(input.fileContentBase64, "base64");
+      if (fileBuffer.byteLength > 10 * 1024 * 1024) {
+        throw new Error("Inline uploaded file exceeds the 10 MB maximum upload limit.");
+      }
+      await this.storageClient.uploadFile("resources", storagePath, fileBuffer, resolvedMime);
+      uploadedToStorage = true;
+    }
 
     const now = new Date().toISOString();
     const shouldPublish = Boolean(input.publishImmediately);
 
-    const created = await this.repository.createResource({
-      content_scope: input.contentScope,
-      institution_id: institutionId,
-      exam_version_id: input.examVersionId,
-      exam_track_code: examTrackCode,
-      syllabus_node_id: input.syllabusNodeId ?? null,
-      syllabus_node_title: input.syllabusNodeTitle ?? null,
-      title: input.title,
-      description: input.description ?? null,
-      resource_type: input.resourceType,
-      reading_content: input.readingContent ?? null,
-      language_code: input.languageCode || "en",
-      status: shouldPublish ? "PUBLISHED" : "DRAFT",
-      created_by: user.id,
-      reviewed_by: shouldPublish ? user.id : null,
-      published_at: shouldPublish ? now : null,
-      eligible_batch_ids: input.batchIds ?? [],
-      file: storagePath
-        ? {
-            id: crypto.randomUUID(),
-            resource_id: "",
-            bucket_id: "resources",
-            storage_path: storagePath,
-            file_name: input.fileName!,
-            mime_type: resolveMimeType(input.mimeType, input.fileName!),
-            file_size_bytes: input.fileSizeBytes ?? 0,
-            content_base64: input.fileContentBase64 ?? null,
-          }
-        : null,
-    });
+    let created: ResourceRecord;
+    try {
+      created = await this.repository.createResource({
+        content_scope: input.contentScope,
+        institution_id: institutionId,
+        exam_version_id: input.examVersionId,
+        exam_track_code: examTrackCode,
+        syllabus_node_id: input.syllabusNodeId ?? null,
+        syllabus_node_title: input.syllabusNodeTitle ?? null,
+        title: input.title,
+        description: input.description ?? null,
+        resource_type: input.resourceType,
+        reading_content: input.readingContent ?? null,
+        language_code: input.languageCode || "en",
+        status: shouldPublish ? "PUBLISHED" : "DRAFT",
+        created_by: user.id,
+        reviewed_by: shouldPublish ? user.id : null,
+        published_at: shouldPublish ? now : null,
+        eligible_batch_ids: input.batchIds ?? [],
+        file: storagePath
+          ? {
+              id: crypto.randomUUID(),
+              resource_id: "",
+              bucket_id: "resources",
+              storage_path: storagePath,
+              file_name: safeFileName!,
+              mime_type: resolvedMime!,
+              file_size_bytes: fileBuffer?.byteLength || input.fileSizeBytes || 0,
+              content_base64: input.fileContentBase64 ?? null,
+            }
+          : null,
+      });
+    } catch (err) {
+      // Clean up uploaded storage object if DB insert fails so no orphaned file remains
+      if (uploadedToStorage && storagePath) {
+        await this.storageClient.deleteFile("resources", storagePath).catch(() => undefined);
+      }
+      throw err;
+    }
 
     return this.toDto(created);
   }
@@ -252,6 +284,11 @@ export class ResourcesService {
     }
 
     await this.repository.deleteResource(resourceId);
+    if (existing.file?.storage_path) {
+      await this.storageClient
+        .deleteFile(existing.file.bucket_id || "resources", existing.file.storage_path)
+        .catch(() => undefined);
+    }
     return { deleted: true };
   }
 
@@ -260,12 +297,14 @@ export class ResourcesService {
     expiresEpochSeconds: number,
     signature: string,
     nowMs = Date.now(),
+    bucketId = "resources",
   ): { valid: boolean } {
     const check = this.storageClient.verifySignedToken(
       storagePath,
       expiresEpochSeconds,
       signature,
       nowMs,
+      bucketId,
     );
 
     if (!check.valid) {
@@ -352,6 +391,23 @@ export class ResourcesService {
       createdAt: r.created_at,
     };
   }
+}
+
+const ALLOWED_RESOURCE_MIME_TYPES = new Set([
+  "application/pdf",
+  "video/mp4",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "text/plain",
+  "text/markdown",
+]);
+
+function sanitizeFileName(fileName: string): string {
+  const base = fileName.replace(/[/\\]/g, "").replace(/\.\.+/g, ".").trim();
+  const cleaned = base.replace(/[^a-zA-Z0-9._-]/g, "-");
+  return cleaned || `resource-${Date.now()}.pdf`;
 }
 
 function resolveMimeType(mimeType?: string | null, fileName = ""): string {

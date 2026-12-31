@@ -150,10 +150,7 @@ class ApiClient {
     const url = `${API_BASE_URL}${endpoint}`;
     try {
       const res = await fetch(url, { ...options, headers });
-      if (res.status === 404 && endpoint.startsWith("/identity/auth/")) {
-        console.warn(`[ApiClient] Backend returned 404 for ${url}. Using local fallback.`);
-        return this.handleFallback<T>(endpoint, options);
-      }
+
       const data: ApiResponse<T> = await res.json();
 
       if (!res.ok || !data.success) {
@@ -162,10 +159,16 @@ class ApiClient {
 
       return data.data as T;
     } catch (err: unknown) {
-      if (err instanceof TypeError || err instanceof SyntaxError) {
+      const isAuthEndpoint = endpoint.startsWith("/identity/auth/");
+
+      if (
+        !isAuthEndpoint &&
+        (err instanceof TypeError || err instanceof SyntaxError)
+      ) {
         console.warn(`[ApiClient] Failed to connect to ${url}. Using local fallback.`);
         return this.handleFallback<T>(endpoint, options);
       }
+
       throw err;
     }
   }
