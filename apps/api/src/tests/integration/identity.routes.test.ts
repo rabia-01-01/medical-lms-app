@@ -246,7 +246,7 @@ describe("Identity & Dual-Track Routes (Router Integration)", () => {
           fullName: "First Portal Admin",
           email: "alice@admin.in",
           password: "AdminPass@123",
-          role: "PLATFORM_ADMIN",
+          role: "INSTITUTE_ADMIN",
           examTrack: "BOTH",
         },
       },
@@ -254,7 +254,7 @@ describe("Identity & Dual-Track Routes (Router Integration)", () => {
     );
     expect(adminSignupRes.statusCode).toBe(201);
     expect(adminSignupRes.body.data.user.email).toBe("alice@admin.in");
-    expect(adminSignupRes.body.data.user.role).toBe("PLATFORM_ADMIN");
+    expect(adminSignupRes.body.data.user.role).toBe("INSTITUTE_ADMIN");
 
     // Second Admin signup via public portal is automatically disabled (403)
     const secondAdminRes = createMockResponse();

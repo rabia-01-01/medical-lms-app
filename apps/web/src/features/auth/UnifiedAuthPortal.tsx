@@ -63,48 +63,48 @@ const DEMO_ACCOUNTS: Array<{
   tracks: ExamTrackCode[];
   referralCode?: string | null;
 }> = [
-  {
-    id: "usr-demo-neet",
-    email: "neet.aspirant@medprep.app",
-    fullName: "NEET Aspirant (Rahul)",
-    role: "STUDENT",
-    label: "NEET Student",
-    tracks: ["NEET_UG"],
-  },
-  {
-    id: "usr-demo-imat",
-    email: "imat.aspirant@medprep.app",
-    fullName: "IMAT Aspirant (Marco)",
-    role: "STUDENT",
-    label: "IMAT Student",
-    tracks: ["IMAT"],
-  },
-  {
-    id: "usr-demo-faculty",
-    email: "faculty@apex.medprep.app",
-    fullName: "Dr. Ananya Sharma (Faculty)",
-    role: "FACULTY",
-    label: "Faculty",
-    tracks: ["NEET_UG", "IMAT"],
-  },
-  {
-    id: "usr-demo-consultant",
-    email: "consultant@medprep.app",
-    fullName: "Priya Nair (Consultant Agent)",
-    role: "CONSULTANT_AGENT",
-    label: "Consultant",
-    tracks: ["NEET_UG", "IMAT"],
-    referralCode: "APEX2026",
-  },
-  {
-    id: "usr-demo-admin",
-    email: "admin@medprep.app",
-    fullName: "Platform & Academic Admin",
-    role: "PLATFORM_ADMIN",
-    label: "Admin",
-    tracks: ["NEET_UG", "IMAT"],
-  },
-];
+    {
+      id: "usr-demo-neet",
+      email: "neet.aspirant@medprep.app",
+      fullName: "NEET Aspirant (Rahul)",
+      role: "STUDENT",
+      label: "NEET Student",
+      tracks: ["NEET_UG"],
+    },
+    {
+      id: "usr-demo-imat",
+      email: "imat.aspirant@medprep.app",
+      fullName: "IMAT Aspirant (Marco)",
+      role: "STUDENT",
+      label: "IMAT Student",
+      tracks: ["IMAT"],
+    },
+    {
+      id: "usr-demo-faculty",
+      email: "faculty@apex.medprep.app",
+      fullName: "Dr. Ananya Sharma (Faculty)",
+      role: "FACULTY",
+      label: "Faculty",
+      tracks: ["NEET_UG", "IMAT"],
+    },
+    {
+      id: "usr-demo-consultant",
+      email: "consultant@medprep.app",
+      fullName: "Priya Nair (Consultant Agent)",
+      role: "CONSULTANT_AGENT",
+      label: "Consultant",
+      tracks: ["NEET_UG", "IMAT"],
+      referralCode: "APEX2026",
+    },
+    {
+      id: "usr-demo-admin",
+      email: "admin@medprep.app",
+      fullName: "Platform & Academic Admin",
+      role: "PLATFORM_ADMIN",
+      label: "Admin",
+      tracks: ["NEET_UG", "IMAT"],
+    },
+  ];
 
 export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab = "SIGN_IN" }) => {
   const { login, isLoading } = useAuth();
@@ -190,9 +190,11 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     apiClient
       .getAdminSetupStatus()
       .then((res) => setAdminSetupAvailable(res.adminSetupAvailable))
-      .catch(() => {
-        const localDone = localStorage.getItem("medprep_initial_admin_registered") === "true";
-        setAdminSetupAvailable(!localDone);
+      .catch((error) => {
+        // Fail closed: if the server cannot confirm setup status, do not expose
+        // first-admin registration based on a browser-controlled value.
+        console.error("Could not load admin setup status:", error);
+        setAdminSetupAvailable(false);
       });
   }, []);
 
@@ -245,49 +247,34 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     setSuccessMsg(null);
     setIsSubmitting(true);
 
-    const trimmedEmail = email.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
     try {
-      let signedInViaSupabase = false;
-      if (isSupabaseConfigured) {
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: trimmedEmail,
-            password,
-          });
-          if (!error && data.session) {
-            const meta = data.session.user.user_metadata || {};
-            const metaRole = (meta.role as ClientUserRole | undefined) || "STUDENT";
-            const metaTrack = meta.exam_track as string | undefined;
-            const track: ExamTrackCode = metaTrack === "IMAT" ? "IMAT" : "NEET_UG";
-            await login(trimmedEmail, data.session.access_token, track, metaRole);
-            signedInViaSupabase = true;
-          } else if (
-            error &&
-            !error.message.toLowerCase().includes("fetch") &&
-            !error.message.toLowerCase().includes("network")
-          ) {
-            // Fall through to apiClient credentials so seeded/local portal accounts still work
-            signedInViaSupabase = false;
-          }
-        } catch {
-          signedInViaSupabase = false;
-        }
+      // Use the same backend authentication service that creates portal accounts.
+      const session = await apiClient.loginWithCredentials({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (!session?.token || !session?.user) {
+        throw new Error("The server returned an incomplete login response.");
       }
 
-      if (!signedInViaSupabase) {
-        const session = await apiClient.loginWithCredentials({
-          email: trimmedEmail,
-          password,
-        });
-        const role = (session.user.role || "STUDENT") as ClientUserRole;
-        const track: ExamTrackCode = session.user.activeTracks[0] || "NEET_UG";
-        localStorage.setItem("medprep_active_session_user", JSON.stringify(session.user));
-        await login(session.user.email, session.token, track, role);
-      }
+      const role = (session.user.role || "STUDENT") as ClientUserRole;
+      const track: ExamTrackCode = session.user.activeTracks?.[0] || "NEET_UG";
 
+      localStorage.setItem(
+        "medprep_active_session_user",
+        JSON.stringify(session.user),
+      );
+
+      await login(session.user.email, session.token, track, role);
       navigate(from, { replace: true });
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Invalid email or password.");
+      console.error("Portal login failed:", err);
+      setErrorMsg(
+        err instanceof Error ? err.message : "Invalid email or password.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -402,119 +389,92 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     setErrorMsg(null);
     setSuccessMsg(null);
 
+    const normalizedEmail = regEmail.trim().toLowerCase();
+
     if (regPassword.length < 6) {
       setErrorMsg("Password must be at least 6 characters.");
       return;
     }
+
     if (regPassword !== regConfirmPassword) {
       setErrorMsg("Passwords do not match.");
       return;
     }
 
+    if (selectedRole === "PLATFORM_ADMIN" && !adminSetupAvailable) {
+      setErrorMsg("Initial administrator registration has already been completed.");
+      return;
+    }
+
     setIsSubmitting(true);
+
     try {
       const examTrack: "NEET_UG" | "IMAT" | "BOTH" =
         selectedRole === "STUDENT" && regTargetExam ? regTargetExam : "BOTH";
 
-      if (isSupabaseConfigured) {
-        try {
-          const { data, error } = await supabase.auth.signUp({
-            email: regEmail.trim(),
-            password: regPassword,
-            options: {
-              data: {
-                full_name: regFullName.trim(),
-                phone: regPhone.trim() || null,
-                role: selectedRole,
-                exam_track: examTrack,
-                department: selectedRole === "FACULTY" ? regDepartment.trim() || null : null,
-                institution_title:
-                  selectedRole === "PLATFORM_ADMIN" ? regInstitutionTitle.trim() || null : null,
-                specialization:
-                  selectedRole === "CONSULTANT_AGENT" ? regSpecialization.trim() || null : null,
-                referral_code:
-                  selectedRole === "CONSULTANT_AGENT" && regReferralCode.trim()
-                    ? regReferralCode.trim().toUpperCase()
-                    : null,
-              },
-            },
-          });
-
-          if (error) {
-            const msg = error.message.toLowerCase();
-            const isDomainOrNetworkIssue =
-              msg.includes("fetch") ||
-              msg.includes("network") ||
-              msg.includes("is invalid") ||
-              msg.includes("rate limit") ||
-              msg.includes("not allowed");
-            if (!isDomainOrNetworkIssue) {
-              throw error;
-            }
-          } else if (data.session) {
-            if (selectedRole === "PLATFORM_ADMIN") {
-              localStorage.setItem("medprep_initial_admin_registered", "true");
-              setAdminSetupAvailable(false);
-            }
-            const track: ExamTrackCode = examTrack === "IMAT" ? "IMAT" : "NEET_UG";
-            await login(regEmail.trim(), data.session.access_token, track, selectedRole);
-            navigate("/dashboard", { replace: true });
-            return;
-          } else if (data.user) {
-            if (selectedRole === "PLATFORM_ADMIN") {
-              localStorage.setItem("medprep_initial_admin_registered", "true");
-              setAdminSetupAvailable(false);
-            }
-            setEmail(regEmail.trim());
-            setView("SIGN_IN");
-            setSuccessMsg(
-              "Account created in Supabase! Please check your email to confirm your account, then sign in.",
-            );
-            return;
-          }
-        } catch (supaErr: unknown) {
-          const msg = supaErr instanceof Error ? supaErr.message.toLowerCase() : "";
-          const isDomainOrNetworkIssue =
-            msg.includes("fetch") ||
-            msg.includes("network") ||
-            msg.includes("is invalid") ||
-            msg.includes("rate limit") ||
-            msg.includes("not allowed");
-          if (supaErr instanceof Error && !isDomainOrNetworkIssue) {
-            throw supaErr;
-          }
-        }
-      }
-
+      // Backend is the single source of truth for account creation.
+      // The backend MUST enforce the one-time PLATFORM_ADMIN restriction.
       const session = await apiClient.portalSignup({
         fullName: regFullName.trim(),
-        email: regEmail.trim(),
+        email: normalizedEmail,
         password: regPassword,
         phone: regPhone.trim() || null,
         role: selectedRole,
         examTrack,
-        department: selectedRole === "FACULTY" ? regDepartment.trim() || null : null,
+        department:
+          selectedRole === "FACULTY" ? regDepartment.trim() || null : null,
         institutionTitle:
-          selectedRole === "PLATFORM_ADMIN" ? regInstitutionTitle.trim() || null : null,
+          selectedRole === "PLATFORM_ADMIN"
+            ? regInstitutionTitle.trim() || null
+            : null,
         specialization:
-          selectedRole === "CONSULTANT_AGENT" ? regSpecialization.trim() || null : null,
+          selectedRole === "CONSULTANT_AGENT"
+            ? regSpecialization.trim() || null
+            : null,
         referralCode:
           selectedRole === "CONSULTANT_AGENT" && regReferralCode.trim()
             ? regReferralCode.trim().toUpperCase()
             : null,
       });
 
-      if (selectedRole === "PLATFORM_ADMIN") {
-        setAdminSetupAvailable(false);
+      if (!session?.token || !session?.user) {
+        throw new Error(
+          "Registration response is incomplete. Check the backend portalSignup API.",
+        );
       }
 
-      const role = (session.user.role || selectedRole) as ClientUserRole;
-      const track: ExamTrackCode = session.user.activeTracks[0] || "NEET_UG";
-      localStorage.setItem("medprep_active_session_user", JSON.stringify(session.user));
-      await login(session.user.email, session.token, track, role);
+      if (session.user.role !== selectedRole) {
+        throw new Error(
+          "The server returned a different role from the one selected. Contact the administrator.",
+        );
+      }
+
+      const role = session.user.role as ClientUserRole;
+      const track: ExamTrackCode = session.user.activeTracks?.[0] || "NEET_UG";
+
+      localStorage.setItem(
+        "medprep_active_session_user",
+        JSON.stringify(session.user),
+      );
+
+      if (selectedRole === "PLATFORM_ADMIN") {
+        // Refresh status from the backend; do not rely on browser localStorage.
+        setAdminSetupAvailable(false);
+        try {
+          const status = await apiClient.getAdminSetupStatus();
+          setAdminSetupAvailable(status.adminSetupAvailable);
+        } catch (statusError) {
+          console.error("Could not refresh admin setup status:", statusError);
+        }
+      }
+
+      await login(normalizedEmail, session.token, track, role);
       navigate("/dashboard", { replace: true });
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not complete registration.");
+      console.error("Portal registration failed:", err);
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not complete registration.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -638,34 +598,34 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
     disabled?: boolean;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    {
-      role: "STUDENT",
-      title: "Medical Aspirant (Student)",
-      description: "NEET & IMAT exam prep, DPPs, mocks & lecture notes",
-      icon: GraduationCap,
-    },
-    {
-      role: "FACULTY",
-      title: "Faculty & Medical Doctor",
-      description: "Create curriculum, author medical questions & upload resources",
-      icon: Stethoscope,
-    },
-    {
-      role: "PLATFORM_ADMIN",
-      title: "Academy Administrator",
-      badge: adminSetupAvailable ? "FIRST-TIME SETUP" : "SETUP COMPLETE",
-      disabled: !adminSetupAvailable,
-      description: "First-time setup: approve users & manage batches, courses & resources",
-      icon: ShieldCheck,
-    },
-    {
-      role: "CONSULTANT_AGENT",
-      title: "Consultant Agent (Study Abroad)",
-      description:
-        "Passport, HRD, Apostille, Scholarship docs, Universitaly & IMAT verification",
-      icon: Briefcase,
-    },
-  ];
+      {
+        role: "STUDENT",
+        title: "Medical Aspirant (Student)",
+        description: "NEET & IMAT exam prep, DPPs, mocks & lecture notes",
+        icon: GraduationCap,
+      },
+      {
+        role: "FACULTY",
+        title: "Faculty & Medical Doctor",
+        description: "Create curriculum, author medical questions & upload resources",
+        icon: Stethoscope,
+      },
+      {
+        role: "PLATFORM_ADMIN",
+        title: "Academy Administrator",
+        badge: adminSetupAvailable ? "FIRST-TIME SETUP" : "SETUP COMPLETE",
+        disabled: !adminSetupAvailable,
+        description: "First-time setup: approve users & manage batches, courses & resources",
+        icon: ShieldCheck,
+      },
+      {
+        role: "CONSULTANT_AGENT",
+        title: "Consultant Agent (Study Abroad)",
+        description:
+          "Passport, HRD, Apostille, Scholarship docs, Universitaly & IMAT verification",
+        icon: Briefcase,
+      },
+    ];
 
   const inputClass =
     "block w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#6D5DF6] focus:border-[#6D5DF6] transition-colors [&:-webkit-autofill]:shadow-[0_0_0_100px_#F8FAFC_inset] [&:-webkit-autofill]:[-webkit-text-fill-color:#0F172A]";
@@ -856,18 +816,16 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
             <div className="grid grid-cols-3 gap-2 mb-4">
               <div className="h-1 rounded-full bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]" />
               <div
-                className={`h-1 rounded-full transition-colors ${
-                  regStep >= 2
+                className={`h-1 rounded-full transition-colors ${regStep >= 2
                     ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
                     : "bg-slate-200"
-                }`}
+                  }`}
               />
               <div
-                className={`h-1 rounded-full transition-colors ${
-                  regStep >= 3
+                className={`h-1 rounded-full transition-colors ${regStep >= 3
                     ? "bg-gradient-to-r from-[#6D5DF6] to-[#8B5CF6]"
                     : "bg-slate-200"
-                }`}
+                  }`}
               />
             </div>
 
@@ -893,18 +851,16 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                           setErrorMsg(null);
                           setSelectedRole(card.role);
                         }}
-                        className={`w-full text-left p-3 rounded-xl border transition-all flex items-start gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                          isSelected
+                        className={`w-full text-left p-3 rounded-xl border transition-all flex items-start gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isSelected
                             ? "bg-indigo-50/70 border-[#6D5DF6] shadow-[0_0_0_1px_rgba(109,93,246,0.25)]"
                             : "bg-slate-50 border-slate-200 hover:border-slate-300"
-                        }`}
+                          }`}
                       >
                         <div
-                          className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                            isSelected
+                          className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isSelected
                               ? "bg-[#6D5DF6] text-white"
                               : "bg-white border border-slate-200 text-[#6D5DF6]"
-                          }`}
+                            }`}
                         >
                           <Icon className="h-4 w-4" />
                         </div>
@@ -1169,11 +1125,10 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                   setErrorMsg(null);
                   setResetMode("REQUEST");
                 }}
-                className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                  resetMode === "REQUEST"
+                className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${resetMode === "REQUEST"
                     ? "bg-white text-slate-900 shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 Request Code
               </button>
@@ -1183,11 +1138,10 @@ export const UnifiedAuthPortal: React.FC<UnifiedAuthPortalProps> = ({ defaultTab
                   setErrorMsg(null);
                   setResetMode("CODE");
                 }}
-                className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                  resetMode === "CODE"
+                className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${resetMode === "CODE"
                     ? "bg-white text-slate-900 shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 Use Reset Code
               </button>
