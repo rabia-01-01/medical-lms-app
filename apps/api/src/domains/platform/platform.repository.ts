@@ -324,62 +324,66 @@ export class InMemoryPlatformRepository implements PlatformRepository {
       this.coupons.set(c.id, c);
     }
 
-    const seedUsers: AdminUserDto[] = [
-      {
-        id: "usr-demo-neet",
-        fullName: "NEET Aspirant (Rahul)",
-        email: "neet.aspirant@medprep.app",
-        role: "STUDENT",
-        examTracks: ["NEET_UG"],
-        institutionId: null,
-        status: "ACTIVE",
-        createdAt: now,
-      },
-      {
-        id: "usr-demo-imat",
-        fullName: "IMAT Aspirant (Marco)",
-        email: "imat.aspirant@medprep.app",
-        role: "STUDENT",
-        examTracks: ["IMAT"],
-        institutionId: null,
-        status: "ACTIVE",
-        createdAt: now,
-      },
-      {
-        id: "usr-demo-faculty",
-        fullName: "Dr. Ananya Sharma (Faculty)",
-        email: "faculty@apex.medprep.app",
-        role: "FACULTY",
-        examTracks: ["NEET_UG", "IMAT"],
-        institutionId: "inst-apex-medical",
-        status: "ACTIVE",
-        createdAt: now,
-      },
-      {
-        id: "usr-demo-consultant",
-        fullName: "Priya Nair (Consultant Agent)",
-        email: "consultant@medprep.app",
-        role: "CONSULTANT_AGENT",
-        examTracks: ["NEET_UG", "IMAT"],
-        institutionId: "inst-apex-medical",
-        referralCode: "APEX2026",
-        status: "ACTIVE",
-        createdAt: now,
-      },
-      {
-        id: "usr-demo-admin",
-        fullName: "Platform & Academic Admin",
-        email: "admin@medprep.app",
-        role: "PLATFORM_ADMIN",
-        examTracks: ["NEET_UG", "IMAT"],
-        institutionId: "inst-apex-medical",
-        status: "ACTIVE",
-        createdAt: now,
-      },
-    ];
-    for (const u of seedUsers) {
-      this.adminUsers.set(u.id, u);
-      this.passwordHashes.set(u.email.toLowerCase(), this.hashPassword("MedPrep@2026"));
+    // Only seed demo accounts during automated unit/integration tests;
+    // never show defaulted users in development or production.
+    if (process.env.NODE_ENV === "test") {
+      const seedUsers: AdminUserDto[] = [
+        {
+          id: "usr-demo-neet",
+          fullName: "NEET Aspirant (Rahul)",
+          email: "neet.aspirant@medprep.app",
+          role: "STUDENT",
+          examTracks: ["NEET_UG"],
+          institutionId: null,
+          status: "ACTIVE",
+          createdAt: now,
+        },
+        {
+          id: "usr-demo-imat",
+          fullName: "IMAT Aspirant (Marco)",
+          email: "imat.aspirant@medprep.app",
+          role: "STUDENT",
+          examTracks: ["IMAT"],
+          institutionId: null,
+          status: "ACTIVE",
+          createdAt: now,
+        },
+        {
+          id: "usr-demo-faculty",
+          fullName: "Dr. Ananya Sharma (Faculty)",
+          email: "faculty@apex.medprep.app",
+          role: "FACULTY",
+          examTracks: ["NEET_UG", "IMAT"],
+          institutionId: "inst-apex-medical",
+          status: "ACTIVE",
+          createdAt: now,
+        },
+        {
+          id: "usr-demo-consultant",
+          fullName: "Priya Nair (Consultant Agent)",
+          email: "consultant@medprep.app",
+          role: "CONSULTANT_AGENT",
+          examTracks: ["NEET_UG", "IMAT"],
+          institutionId: "inst-apex-medical",
+          referralCode: "APEX2026",
+          status: "ACTIVE",
+          createdAt: now,
+        },
+        {
+          id: "usr-demo-admin",
+          fullName: "Platform & Academic Admin",
+          email: "admin@medprep.app",
+          role: "PLATFORM_ADMIN",
+          examTracks: ["NEET_UG", "IMAT"],
+          institutionId: "inst-apex-medical",
+          status: "ACTIVE",
+          createdAt: now,
+        },
+      ];
+      for (const u of seedUsers) {
+        this.adminUsers.set(u.id, u);
+        this.passwordHashes.set(u.email.toLowerCase(), this.hashPassword("MedPrep@2026"));
+      }
     }
   }
 

@@ -499,36 +499,29 @@ class ApiClient {
         createdAt: new Date().toISOString(),
       },
     ];
-    const deletedSeedEmails = getDeletedEmails();
-    const defaultSeedPasswords: Record<string, string> = {
-      "admin@medprep.app": "MedPrep@2026",
-      "faculty@apex.medprep.app": "MedPrep@2026",
-      "consultant@medprep.app": "MedPrep@2026",
-      "neet.aspirant@medprep.app": "MedPrep@2026",
-      "imat.aspirant@medprep.app": "MedPrep@2026",
-    };
+    const demoUserIds = new Set(seedFallbackUsers.map((s) => s.id));
+    const demoUserEmails = new Set(seedFallbackUsers.map((s) => s.email.toLowerCase()));
     const passMap: Record<string, string> = {
-      ...Object.fromEntries(
-        Object.entries(defaultSeedPasswords).filter(([k]) => !deletedSeedEmails.has(k)),
-      ),
       ...JSON.parse(localStorage.getItem(passMapKey) || "{}"),
     };
+    for (const demoEmail of demoUserEmails) {
+      delete passMap[demoEmail];
+    }
     localStorage.setItem(passMapKey, JSON.stringify(passMap));
 
     const getMergedDirectory = (): AdminUserDto[] => {
       const existing: AdminUserDto[] = JSON.parse(localStorage.getItem(usersListKey) || "[]");
-      const existingEmails = new Set(existing.map((u) => u.email.toLowerCase()));
       const deletedEmails = getDeletedEmails();
-      const merged = [
-        ...existing,
-        ...seedFallbackUsers.filter(
-          (s) =>
-            !existingEmails.has(s.email.toLowerCase()) &&
-            !deletedEmails.has(s.email.toLowerCase()),
-        ),
-      ];
-      localStorage.setItem(usersListKey, JSON.stringify(merged));
-      return merged.map(withSafeResetFlags);
+      const cleaned = existing.filter(
+        (u) =>
+          !demoUserIds.has(u.id) &&
+          !demoUserEmails.has((u.email || "").toLowerCase()) &&
+          !deletedEmails.has((u.email || "").toLowerCase()),
+      );
+      if (cleaned.length !== existing.length) {
+        localStorage.setItem(usersListKey, JSON.stringify(cleaned));
+      }
+      return cleaned.map(withSafeResetFlags);
     };
 
     if (endpoint === "/identity/auth/setup-status" && (!options.method || options.method === "GET")) {
